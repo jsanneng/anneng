@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Detail - Jiangsu Anneng Environmental Protection Technology Co., Ltd.</title>
+  <meta name="description" content="Product details of Jiangsu Anneng: dust collection, VOCs purification, conveying & crushing, and intelligent control systems.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="container">
+      <div class="top-left">
+        <span>Technical Exchange: 13616176988 / 13812039612</span>
+        <span>Service Hotline: 13372287881 / 13382869978</span>
+        <a href="mailto:1598385417@qq.com">E-mail: 1598385417@qq.com</a>
+      </div>
+      <div class="lang">
+        <a href="../product.html" id="lang-link">中文</a><span>|</span>
+        <span>EN</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="../images/logo.png" alt="Jiangsu Anneng Environmental Protection Technology Co., Ltd.">
+        <span class="brand-text">
+          <strong>Jiangsu Anneng Environmental Protection</strong>
+          <small>Technology Co., Ltd.</small>
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="products.html" class="active">Products</a>
+        <a href="cases.html">Cases</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+    </div>
+  </header>
+
+  <!-- Product detail -->
+  <section class="section">
+    <div class="container">
+      <div class="breadcrumb" style="margin-bottom:16px;"><a href="index.html">Home</a> / <a href="products.html">Products</a> / <span id="bc-name">Product</span></div>
+      <div id="product-detail"></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section" style="background:linear-gradient(120deg,var(--green-deep),var(--green));">
+    <div class="container" style="text-align:center;">
+      <h2 style="color:#fff;font-size:28px;margin-bottom:12px;">Need a custom solution? Contact us</h2>
+      <p style="color:#d6ebdf;margin-bottom:28px;">We provide the most cost-effective solutions tailored to your needs.</p>
+      <a class="btn btn-primary" href="contact.html">Contact Us</a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:16px;">
+            <img class="brand-logo" src="../images/logo.png" alt="Jiangsu Anneng Environmental Protection Technology Co., Ltd.">
+            <span class="brand-text">
+              <strong>Jiangsu Anneng Environmental Protection</strong>
+              <small>Technology Co., Ltd.</small>
+            </span>
+          </div>
+          <p>Founded in 2019, specializing in dust collection, gas purification, conveying and intelligent control equipment.</p>
+          <p class="slogan">Guarding the Blue Sky · Empowering Value</p>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <a href="index.html">Home</a><br>
+          <a href="about.html">About</a><br>
+          <a href="products.html">Products</a><br>
+          <a href="cases.html">Cases</a><br>
+          <a href="contact.html">Contact</a>
+        </div>
+        <div>
+          <h4>Products</h4>
+          <a href="products.html">Dust Collection</a><br>
+          <a href="products.html">VOCs Purification</a><br>
+          <a href="products.html">Conveying &amp; Crushing</a><br>
+          <a href="products.html">Control Systems</a>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <div class="contact-line">📍 No.6 Mengshu Road, Henglin Town, Wujin District, Changzhou, Jiangsu, China</div>
+          <div class="contact-line">📞 Technical: 13616176988 / 13812039612</div>
+          <div class="contact-line">☎️ Hotline: 13372287881 / 13382869978</div>
+          <div class="contact-line">✉️ E-mail: 1598385417@qq.com</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container">© <span id="year"></span> Jiangsu Anneng Environmental Protection Technology Co., Ltd. · All Rights Reserved</div>
+    </div>
+  </footer>
+
+  <script src="../js/main.js"></script>
+  <script src="../js/products-data.js"></script>
+  <script>
+    (function () {
+      var id = new URLSearchParams(window.location.search).get('id');
+      var p = getProduct(id);
+      var box = document.getElementById('product-detail');
+      if (!p) {
+        box.innerHTML = '<div style="text-align:center;padding:60px 0;"><h2>Product not found</h2><p style="margin:12px 0 24px;">Please return to the product list.</p><a class="btn btn-primary" href="products.html">Back to Products</a></div>';
+        return;
+      }
+      document.title = p.nameEn + ' - Jiangsu Anneng Environmental Protection Technology Co., Ltd.';
+      document.getElementById('bc-name').textContent = p.nameEn;
+      document.getElementById('lang-link').href = '../product.html?id=' + p.id;
+      box.innerHTML =
+        '<div class="pd-hero">' +
+          '<div class="pd-img"><img src="../images/' + p.img + '" alt="' + p.nameEn + '"></div>' +
+          '<div class="pd-info">' +
+            '<span class="tag">' + p.tagEn + '</span>' +
+            '<h1>' + p.nameEn + '</h1>' +
+            '<p class="pd-short">' + p.shortEn + '</p>' +
+            '<div class="pd-cta">' +
+              '<a class="btn btn-primary" href="contact.html">Inquire</a>' +
+              '<a class="btn btn-ghost" href="products.html">Back to Products</a>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pd-body">' +
+          '<h2>Product Description</h2>' +
+          '<p>' + p.descEn + '</p>' +
+        '</div>';
+    })();
+  </script>
+</body>
+</html>

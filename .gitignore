@@ -1,0 +1,8 @@
+# 开发辅助文件（不进入仓库、不上线）
+doc_text.txt
+*.py
+ocr_result.txt
+image_map.md
+images-guide.html
+_deploy/
+_素材原件/
