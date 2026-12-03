@@ -102,7 +102,7 @@ canvas:focus-visible { outline-offset: -4px; }
 .interaction-note.is-inspecting .assembly-hint { display: none; }
 .labels { position: absolute; inset: 0; pointer-events: none; }
 .model-label {
-  position: absolute; transform: translate(-50%,-50%); pointer-events: auto; max-width: 11rem;
+  position: absolute; left: 0; top: 0; pointer-events: auto; max-width: 11rem;
   color: #f1f8fc; background: #0b1d2bec; padding: 6px 8px; border-radius: 5px; border: 1px solid #506e7e;
   font-size: .8125rem; white-space: nowrap; line-height: 1.2;
 }

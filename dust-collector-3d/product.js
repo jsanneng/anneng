@@ -189,11 +189,50 @@ for (let i=0;i<12;i+=2) {
 const clothPattern = context.createPattern(textureTile,"repeat");
 const shadedMaterials = new Set(["cream","creamEdge","orange","orangeEdge","red","iron","sheet","pipe","brushed","cabinet","motor","fabric","textile"]);
 
-function meshBounds(faces) {
+// Reuse one painted cylinder profile for the bank. Each bag still has its own
+// 3D position, length, perspective and draw order. The close-up keeps its mesh.
+function makeBagSprite(glowing) {
+  const sprite = document.createElement("canvas");
+  sprite.width = 36;
+  sprite.height = 180;
+  const paint = sprite.getContext("2d");
+  const swatches = glowing
+    ? ["#619f8c","#b5efd3","#90ceb6","#589783"]
+    : ["#897c61","#e7d8b4","#cdbd9a","#897a5a"];
+  const body = paint.createLinearGradient(0,0,sprite.width,0);
+  for (const [index,position] of [0,.30,.62,1].entries()) body.addColorStop(position,swatches[index]);
+  paint.fillStyle = body;
+  paint.fillRect(1,4,34,175);
+  paint.fillStyle = glowing ? "#a4edce" : "#d5ddd7";
+  paint.fillRect(0,0,36,4);
+  paint.fillStyle = glowing ? "#477e6f" : "#786947";
+  paint.fillRect(1,177,34,2);
+  return sprite;
+}
+
+const bagSprites = {normal:makeBagSprite(false),glowing:makeBagSprite(true)};
+const aura = document.createElement("canvas");
+aura.width = aura.height = 64;
+const auraContext = aura.getContext("2d");
+const auraGradient = auraContext.createRadialGradient(32,32,1,32,32,32);
+auraGradient.addColorStop(0,"#55f5c45e");
+auraGradient.addColorStop(.56,"#4af3c039");
+auraGradient.addColorStop(1,"#47eabc00");
+auraContext.fillStyle = auraGradient;
+auraContext.fillRect(0,0,64,64);
+
+function meshBounds(faces,tubes = []) {
   const bounds = [[Infinity,Infinity,Infinity],[-Infinity,-Infinity,-Infinity]];
-  for (const item of faces) for (const point of item.points) for (let i=0;i<3;i++) {
-    bounds[0][i] = Math.min(bounds[0][i],point[i]);
-    bounds[1][i] = Math.max(bounds[1][i],point[i]);
+  const include = (point) => {
+    for (let i=0;i<3;i++) {
+      bounds[0][i] = Math.min(bounds[0][i],point[i]);
+      bounds[1][i] = Math.max(bounds[1][i],point[i]);
+    }
+  };
+  for (const item of faces) for (const point of item.points) include(point);
+  for (const {bottom,top,radius} of tubes) {
+    include([bottom[0]-radius,bottom[1],bottom[2]-radius]);
+    include([top[0]+radius,top[1],top[2]+radius]);
   }
   const corners = [];
   for (const [x] of bounds) for (const [,y] of bounds) for (const [,,z] of bounds) corners.push([x,y,z]);
@@ -220,8 +259,9 @@ function activateModel(spec) {
     part.label.hidden = true;
     part.button.hidden = !parts.includes(part);
   }
+  byId.get("filters").tubes = [];
   buildConfiguredModel(spec);
-  for (const part of parts) part.bounds = meshBounds(part.faces);
+  for (const part of parts) part.bounds = meshBounds(part.faces,part.tubes);
   updateParameters();
   switchTab("tab-parts");
   updateDetails();
@@ -269,7 +309,7 @@ function resize() {
   const bounds = canvas.getBoundingClientRect();
   width = bounds.width;
   height = bounds.height;
-  pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+  pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
   requestDraw();
@@ -296,7 +336,7 @@ function assemblyView(right,up) {
 function draw(time) {
   scheduled = false;
   if (!width || !height) return;
-  const dt = Math.min(50, lastFrame ? time - lastFrame : 16);
+  const dt = Math.min(100, lastFrame ? time - lastFrame : 16);
   lastFrame = time;
   const smooth = reducedMotion.matches ? 1 : 1 - Math.exp(-dt / 95);
   focusAmount += (1-focusAmount)*smooth;
@@ -323,51 +363,72 @@ function draw(time) {
     ? Math.min(width*.418,height*.325) / focusBounds.radius * zoomIn * camera.zoom
     : frameFit * camera.zoom;
   const eye = add(origin,scale(forward,distance));
-  const project = (point) => {
-    const local = subtract(point,origin);
-    const depth = dot(local,forward);
+  const zero = [0,0,0];
+  const project = (point,shift = zero) => {
+    const x = point[0]+shift[0]-origin[0], y = point[1]+shift[1]-origin[1], z = point[2]+shift[2]-origin[2];
+    const depth = x*forward[0]+y*forward[1]+z*forward[2];
     const perspective = distance / Math.max(1,distance - depth);
-    return [width*.50 + dot(local,right)*units*perspective, height*(focusBounds ? .495 : .472) - dot(local,up)*units*perspective, depth];
+    return [
+      width*.50+(x*right[0]+z*right[2])*units*perspective,
+      height*(focusBounds ? .495 : .472)-(x*up[0]+y*up[1]+z*up[2])*units*perspective,
+      depth
+    ];
   };
 
   context.setTransform(pixelRatio,0,0,pixelRatio,0,0);
   context.clearRect(0,0,width,height);
-  if (!isolated) paintFloor(project);
-  else paintDetailFloor(project,focusBounds);
+  if (isolated) paintDetailFloor(project,focusBounds);
+  else {
+    paintFloor(project);
+    paintPartGlows(project);
+  }
   const visibleFaces = [];
+  const cameraDepth = dot(origin,forward);
   for (const part of isolated ? [isolated] : parts) {
     if (!isolated && part.id === "filters" && part.progress < .02 && byId.get("housing").progress < .02) continue;
-    const shift = isolated ? [0,0,0] : part.shift;
+    const shift = isolated ? zero : part.shift;
+    const glow = isolated ? 0 : part.progress*(part === selected ? .70 : .32);
+    if (part.tubes && !showSample) {
+      queueBags(visibleFaces,part,project,shift,units,glow);
+      continue;
+    }
+    const offsetEye = subtract(eye,shift);
+    const shiftDepth = dot(shift,forward);
     for (const item of showSample ? filterSample : part.faces) {
-      const center = add(item.centroid,shift);
-      if (dot(item.normal,subtract(eye,center)) <= .003) continue;
-      const screen = item.points.map((point) => project(add(point,shift)));
-      visibleFaces.push({ item, screen, depth: dot(center,forward), part });
+      if (dot(item.normal,subtract(offsetEye,item.centroid)) <= .003) continue;
+      const screen = item.points.map((point) => project(point,shift));
+      visibleFaces.push({item,screen,depth:dot(item.centroid,forward)+shiftDepth-cameraDepth,part,glow});
     }
   }
   visibleFaces.sort((a,b) => a.depth-b.depth);
   hitFaces = visibleFaces;
   context.globalAlpha = isolated ? .58+.42*focusAmount : 1;
-  for (const { item, part, screen } of visibleFaces) {
+  for (const {item,screen,glow,bag} of visibleFaces) {
+    if (bag) {
+      paintBag(bag,glow);
+      continue;
+    }
     const {normal,color,material,materialShade} = item;
-    const glow = isolated ? 0 : part.progress * (part === selected ? .70 : .32);
     const woven = material === "fabric" || material === "textile";
     const sheen = Math.max(0,dot(normal,highlightDirection)) ** (woven ? 9 : 21) * (woven ? .08 : .24);
-    const base = (factor) => {
-      const tint = [65,233,199];
-      return `rgb(${color.map((value,i) => Math.min(255,Math.round(value*materialShade*factor*(1-glow*.19)+tint[i]*glow*.30+sheen*116))).join(",")})`;
-    };
+    const shade = materialShade*(1-glow*.19);
     polygon(screen);
-    const yValues = screen.map((point) => point[1]);
-    const yTop = Math.min(...yValues);
-    const yBottom = Math.max(...yValues);
-    if (shadedMaterials.has(material) && yBottom-yTop>34 && (item.line>.15 || woven || material==="pipe")) {
+    let yTop = 0, yBottom = 0;
+    if (isolated && shadedMaterials.has(material)) {
+      yTop = Infinity;
+      yBottom = -Infinity;
+      for (const [,y] of screen) {
+        yTop = Math.min(yTop,y);
+        yBottom = Math.max(yBottom,y);
+      }
+    }
+    if (isolated && shadedMaterials.has(material) && yBottom-yTop>34 && (item.line>.15 || woven || material==="pipe")) {
       const gradient = context.createLinearGradient(0,yTop,0,yBottom);
-      gradient.addColorStop(0,base(1.05));
-      gradient.addColorStop(.42,base(1));
-      gradient.addColorStop(1,base(.85));
+      gradient.addColorStop(0,surfaceColor(color,shade*1.05,glow,sheen));
+      gradient.addColorStop(.42,surfaceColor(color,shade,glow,sheen));
+      gradient.addColorStop(1,surfaceColor(color,shade*.85,glow,sheen));
       context.fillStyle = gradient;
-    } else context.fillStyle = base(1);
+    } else context.fillStyle = surfaceColor(color,shade,glow,sheen);
     context.fill();
     if (woven && isolated && yBottom-yTop>16) {
       const opacity = context.globalAlpha;
@@ -376,19 +437,8 @@ function draw(time) {
       context.fill();
       context.globalAlpha = opacity;
     }
-    if (glow > .025) {
-      context.strokeStyle = `rgba(133,255,224,${glow*.55})`;
-      context.lineWidth = 1;
-      context.shadowColor = "#63ffce";
-      context.shadowBlur = glow*10;
-      context.stroke();
-      context.shadowBlur = 0;
-    } else if (item.line === 0) {
-      context.strokeStyle = context.fillStyle;
-      context.lineWidth = .64;
-      context.stroke();
-    } else {
-      context.strokeStyle = `rgba(17,37,48,${item.line})`;
+    if (item.line >= .1 || isolated) {
+      context.strokeStyle = glow > .025 ? `rgba(133,255,224,${glow*.5})` : `rgba(17,37,48,${item.line})`;
       context.lineWidth = .55;
       context.stroke();
     }
@@ -396,12 +446,72 @@ function draw(time) {
   context.globalAlpha = 1;
   paintLabels(project);
   if (focusAmount < 1 || parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
+  else lastFrame = 0;
+}
+
+function surfaceColor(color,shade,glow,sheen) {
+  const shine = sheen*116;
+  const r = Math.min(255,Math.round(color[0]*shade+glow*19.5+shine));
+  const g = Math.min(255,Math.round(color[1]*shade+glow*69.9+shine));
+  const b = Math.min(255,Math.round(color[2]*shade+glow*59.7+shine));
+  return `rgb(${r},${g},${b})`;
+}
+
+function queueBags(queue,part,project,shift,units,glow) {
+  for (const tube of part.tubes) {
+    const top = project(tube.top,shift);
+    const bottom = project(tube.bottom,shift);
+    const depth = (top[2]+bottom[2])/2;
+    const radius = tube.radius*units*distance/Math.max(1,distance-depth);
+    if (Math.max(top[0],bottom[0])+radius<0 || Math.min(top[0],bottom[0])-radius>width ||
+        Math.max(top[1],bottom[1])+radius<0 || Math.min(top[1],bottom[1])-radius>height) continue;
+    const dx = bottom[0]-top[0], dy = bottom[1]-top[1];
+    const length = Math.hypot(dx,dy);
+    const tx = length>.025 ? dx/length : 0, ty = length>.025 ? dy/length : 1;
+    const nx = ty, ny = -tx;
+    const xInset = nx*radius, yInset = ny*radius;
+    const screen = [
+      [top[0]-xInset,top[1]-yInset],[top[0]+xInset,top[1]+yInset],
+      [bottom[0]+xInset,bottom[1]+yInset],[bottom[0]-xInset,bottom[1]-yInset]
+    ];
+    queue.push({bag:{top,nx,ny,tx,ty,radius,length},screen,part,depth,glow});
+  }
+}
+
+function paintBag({top,nx,ny,tx,ty,radius,length},glow) {
+  const ratio = pixelRatio;
+  context.setTransform(nx*ratio,ny*ratio,tx*ratio,ty*ratio,top[0]*ratio,top[1]*ratio);
+  const lit = glow>.07;
+  const sprite = lit ? bagSprites.glowing : bagSprites.normal;
+  context.drawImage(sprite,-radius,0,radius*2,Math.max(length,.35));
+  const angle = Math.sin(camera.pitch);
+  if (Math.abs(angle)>.11) {
+    context.fillStyle = lit ? (angle>0 ? "#b1dfcb" : "#699a86") : (angle>0 ? "#c1c4ad" : "#a39775");
+    context.beginPath();
+    context.ellipse(0,angle>0 ? 0 : length,radius,Math.max(.26,radius*Math.abs(angle)),0,0,Math.PI*2);
+    context.fill();
+  }
+  context.setTransform(ratio,0,0,ratio,0,0);
+}
+
+function paintPartGlows(project) {
+  for (const part of parts) {
+    if (part.progress<.04) continue;
+    const bounds = part.bounds.corners.map((point) => project(point,part.shift));
+    const xs = bounds.map((point) => point[0]), ys = bounds.map((point) => point[1]);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const glowWidth = Math.max(36,Math.max(...xs)-left+28);
+    const glowHeight = Math.max(36,Math.max(...ys)-top+25);
+    context.globalAlpha = part.progress*(part===selected ? .65 : .26);
+    context.drawImage(aura,left-14,top-12,glowWidth,glowHeight);
+  }
+  context.globalAlpha = 1;
 }
 
 function polygon(screen) {
   context.beginPath();
   context.moveTo(screen[0][0],screen[0][1]);
-  for (const point of screen.slice(1)) context.lineTo(point[0],point[1]);
+  for (let i=1;i<screen.length;i++) context.lineTo(screen[i][0],screen[i][1]);
   context.closePath();
 }
 
@@ -466,7 +576,6 @@ function paintDetailFloor(project,bounds) {
 }
 
 function paintLabels(project) {
-  for (const label of labelFilterSample) label.element.hidden = true;
   if (isolated) {
     for (const part of parts) part.label.hidden = true;
     if (showLabels && isolated.id === "filters" && filterView === "sample") {
@@ -475,17 +584,20 @@ function paintLabels(project) {
         const [x,y] = index === 0 ? bag : cage;
         const side = Math.abs(bag[0]-cage[0]) < 22 ? (index === 0 ? -1 : 1) : (x<width*.50 ? -1 : 1);
         const left = clamp(x+side*34,27,width-27);
-        if (y < 68 || y > height-100 || x<0 || x>width) continue;
+        if (y < 68 || y > height-100 || x<0 || x>width) {
+          label.element.hidden = true;
+          continue;
+        }
         label.element.hidden = false;
-        label.element.style.left = `${left}px`;
-        label.element.style.top = `${y}px`;
+        positionLabel(label.element,left,y);
         context.strokeStyle = "#b9e1d6aa";
         context.lineWidth = 1;
         drawLine([x,y],[left,y]);
       }
-    }
+    } else for (const label of labelFilterSample) label.element.hidden = true;
     return;
   }
+  for (const label of labelFilterSample) label.element.hidden = true;
   const mobile = width < 510;
   const labelParts = [selected, ...parts.filter((part) => part !== selected)];
   const visible = [];
@@ -513,8 +625,7 @@ function paintLabels(project) {
     part.label.classList.toggle("active",part === selected);
     if (!show) continue;
     visible.push({x,y,w:labelWidth});
-    part.label.style.left = `${x}px`;
-    part.label.style.top = `${y}px`;
+    positionLabel(part.label,x,y);
     context.strokeStyle = part === selected ? "#7ae8cb" : "#9cb6c6a6";
     context.lineWidth = 1;
     drawLine(anchor,[x,y]);
@@ -523,6 +634,10 @@ function paintLabels(project) {
     context.arc(anchor[0],anchor[1],2.4,0,2*Math.PI);
     context.fill();
   }
+}
+
+function positionLabel(element,x,y) {
+  element.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-50%)`;
 }
 
 function contains(point, polygonPoints) {

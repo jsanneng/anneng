@@ -43,12 +43,12 @@ function buildConfiguredModel(spec) {
   }
 
   const bagsInRow = spec.bagCount/10;
+  const filterBank = byId.get("filters").tubes;
   for (let column=0;column<bagsInRow;column++) {
     const x = -side+length*(column+.5)/bagsInRow;
     for (let row=0;row<10;row++) {
       const z = -front+depth*(row+.5)/10;
-      cylinder("filters",[x,tubeSheet-spec.bagLength/1000,z],[x,tubeSheet-.061,z],.08,"fabric",9);
-      cylinder("filters",[x,tubeSheet-.08,z],[x,tubeSheet-.02,z],.096,"brushed",9);
+      filterBank.push({bottom:[x,tubeSheet-spec.bagLength/1000,z],top:[x,tubeSheet-.02,z],radius:.08});
     }
   }
   for (let i=0;i<compartmentCount;i++) {
