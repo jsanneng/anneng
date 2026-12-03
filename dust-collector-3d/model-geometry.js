@@ -107,16 +107,16 @@ function buildConfiguredModel(spec) {
   for (const z of [-front+.14,front-.14]) box("support",0,base-.17,z,length-.09,.15,.126,"creamEdge");
   const walkwayHeight = height-.62;
   const railFront = front+.61;
-  box("support",0,walkwayHeight,front+.30,length+.08,.117,.65,"orange");
+  box("platform",0,walkwayHeight,front+.30,length+.08,.117,.65,"orange");
   for (const y of [walkwayHeight+.23,rail]) {
-    box("support",0,y,railFront,length+.13,.038,.057,"orange");
-    for (const x of [-side,side]) box("support",x,y,front+.311,.042,.038,.63,"orange");
+    box("platform",0,y,railFront,length+.13,.038,.057,"orange");
+    for (const x of [-side,side]) box("platform",x,y,front+.311,.042,.038,.63,"orange");
   }
-  for (let i=0;i<=ribCount;i++) box("support",-side+length*i/ribCount,(walkwayHeight+rail)/2,railFront,
+  for (let i=0;i<=ribCount;i++) box("platform",-side+length*i/ribCount,(walkwayHeight+rail)/2,railFront,
     .035,rail-walkwayHeight,.045,"orange");
   const ladderX = -side-.345;
-  for (const dx of [-.18,.18]) box("support",ladderX+dx,walkwayHeight*.50,front+.06,.045,walkwayHeight,.052,"red");
-  for (let y=.29;y<walkwayHeight;y+=.28) cylinder("support",[ladderX-.19,y,front+.06],[ladderX+.19,y,front+.06],.022,"redDark",8);
+  for (const dx of [-.18,.18]) box("platform",ladderX+dx,walkwayHeight*.50,front+.06,.045,walkwayHeight,.052,"red");
+  for (let y=.29;y<walkwayHeight;y+=.28) cylinder("platform",[ladderX-.19,y,front+.06],[ladderX+.19,y,front+.06],.022,"redDark",8);
   const cageArc = Array.from({length:13},(_,i) => {
     const angle = i*Math.PI/12;
     return [ladderX+Math.cos(angle)*.342,front+.081+Math.sin(angle)*.335];
@@ -124,12 +124,12 @@ function buildConfiguredModel(spec) {
   for (let y=2.24;y<rail;y+=.76) {
     for (let i=0;i<cageArc.length-1;i++) {
       const [x,z] = cageArc[i], [nextX,nextZ] = cageArc[i+1];
-      cylinder("support",[x,y,z],[nextX,y,nextZ],.017,"red",7);
+      cylinder("platform",[x,y,z],[nextX,y,nextZ],.017,"red",7);
     }
   }
   for (const i of [0,3,6,9,12]) {
     const [x,z] = cageArc[i];
-    cylinder("support",[x,2.23,z],[x,walkwayHeight,z],.019,"red",8);
+    cylinder("platform",[x,2.23,z],[x,walkwayHeight,z],.019,"red",8);
   }
 
   const ductHeight = base+1.45;
@@ -198,7 +198,7 @@ function buildConfiguredModel(spec) {
     plate:[side*.49,tubeSheet+.51,.7], pulse:[side*.54,airCenter+.25,front+.18],
     inlet:[inletEnd,ductHeight,-.49], hopper:[side*.56,base-.83,front*.55],
     airlock:[outlet,.89,.21], fan:[exhaust,stackTop*.54,.23], control:[controlX,.99,controlZ+.15],
-    support:[ladderX,walkwayHeight*.71,front+.24]
+    support:[-side+.10,base*.53,front-.14], platform:[-side*.42,walkwayHeight+.23,railFront]
   };
   for (const [id,point] of Object.entries(anchorPoints)) byId.get(id).anchor = point;
   buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,base,tubeSheet});
@@ -208,8 +208,8 @@ function buildConfiguredModel(spec) {
   const ductShift = stackSide*(spec.power===45 ? 4.88 : 3.62);
   const explodedOffsets = {
     housing:[0,0,-1.25], filters:[0,bagLength+1.28,.65],
-    plate:[0,bagLength+2.34,-.45], pulse:[0,bagLength+3.75,1.55],
-    hopper:[0,-.91,.58], airlock:[0,-1.52,.90], support:[-3.34,-.24,-3.62],
+    plate:[0,bagLength+4.10,-.45], pulse:[0,bagLength+1.68,1.15],
+    hopper:[0,-.91,.58], airlock:[0,-1.52,.90], support:[-3.34,-.24,-3.62], platform:[0,0,2.60],
     inlet:[ductShift,.77,-.74], fan:[stackSide*1.20,0,.94],
     isolation:[ductShift+stackSide*.18,1.47,-.49], spark:[ductShift+stackSide*.59,1.75,-.72],
     control:[-.83,-.11,1.60], crusher:[2.38,-.04,1.68],

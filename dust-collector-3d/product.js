@@ -28,9 +28,12 @@ const allParts = [
   { id: "control", name: "PLC 控制柜", category: "电气控制", anchor: [-.83, 5.61, .94],
     description: "控制柜用于风机、清灰和卸灰控制，具体安装与电气联锁按项目方案确定。",
     params: [] },
-  { id: "support", name: "支架、爬梯与平台", category: "主体结构", anchor: [-1.50, 4.76, 1.12],
-    description: "浅色立柱支撑箱体和灰斗。红色护笼爬梯通往橙色检修平台。",
-    params: [["结构配置", "支架、平台与爬梯"], ["平台标高 · mm", "待详图确认"]] },
+  { id: "support", name: "底部支架", category: "主体结构",
+    description: "立柱、横撑和斜撑支承箱体与灰斗。",
+    params: [["结构配置", "立柱、横撑与斜撑"]] },
+  { id: "platform", name: "检修平台与爬梯", category: "主体结构",
+    description: "红色护笼爬梯通往机身正面的橙色检修平台。",
+    params: [["结构配置", "护栏平台与护笼爬梯"], ["平台标高 · mm", "待详图确认"]] },
   { id: "crusher", name: "在线粉碎机", category: "回收配套", anchor: [-3,1,.2], powers:[90],
     description: "资料列为 90 kW 除尘系统的配套设备，用于在线粉碎回收。",
     params: [["设备型号", "ANFS-400-22KW"], ["配套电机功率", "22 kW"], ["数量", "1 套"]] },
@@ -405,6 +408,9 @@ function draw(time) {
     if (Math.abs(part.goal - part.progress) < .002) part.progress = part.goal;
     part.shift = scale(part.offset, part.progress);
   }
+  // The spray pipes can slide forward on their own, but only rise with the tube sheet.
+  const pulse = byId.get("pulse");
+  pulse.shift[1] = pulse.offset[1]*Math.min(pulse.progress,byId.get("plate").progress);
 
   const forward = [Math.sin(camera.yaw)*Math.cos(camera.pitch), Math.sin(camera.pitch), Math.cos(camera.yaw)*Math.cos(camera.pitch)];
   const right = [Math.cos(camera.yaw), 0, -Math.sin(camera.yaw)];
