@@ -7,11 +7,11 @@
   <meta name="description" content="交互查看江苏安能室外集中式负压脉冲布袋除尘器的内部结构、主要部件和选型参数。">
   <title>室外集中式负压脉冲布袋除尘器 · 江苏安能环保</title>
   <link rel="icon" href="brand.jpg">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script src="specifications.js?v=4" defer></script>
-  <script src="model-geometry.js?v=6" defer></script>
-  <script src="operation.js?v=6" defer></script>
-  <script src="product.js?v=6" defer></script>
+  <script src="model-geometry.js?v=7" defer></script>
+  <script src="operation.js?v=7" defer></script>
+  <script src="product.js?v=7" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -28,23 +28,19 @@
     <section class="intro" aria-labelledby="title">
       <div class="kicker"><span></span> 木工中央除尘系统</div>
       <h1 id="title">室外集中式负压<span>脉冲布袋除尘器</span></h1>
-      <p>选择主风机功率，查看四款设备的外形尺寸、内部结构和选型参数。</p>
+      <p>选择主风机功率，查看外形尺寸、内部结构及通用安全防护示意。</p>
     </section>
     <div id="model-options" class="model-options" role="group" aria-label="选择除尘器规格"></div>
     <div class="exhibit">
+      <div class="viewer-shell">
       <section class="stage" id="stage" aria-label="除尘器 3D 视图">
         <canvas id="model" tabindex="0" aria-label="拖动或使用方向键旋转，使用加号或减号缩放"></canvas>
         <canvas id="principle-overlay" aria-hidden="true" hidden></canvas>
         <div class="labels" id="labels"></div>
-        <figure class="photo-reference" id="photo-reference" hidden>
-          <img src="collector-reference.jpg" width="503" height="774" alt="安能立式布袋除尘器的整机实拍，左侧高位银色排风筒和红色护笼爬梯，右侧浅色箱体、橙色平台与锥形灰斗">
-          <figcaption>上一版配色参考 · 安能环保宣传册第 13 页</figcaption>
-        </figure>
         <div class="stage-head">
           <span class="view-tag"><i></i><span id="view-mode">整机视图</span></span>
           <div class="stage-tools">
             <button id="principle-toggle" class="ghost toggle demo-toggle" type="button" aria-pressed="false" aria-controls="pane-principle">开启演示</button>
-            <button id="reference-toggle" class="ghost toggle" type="button" aria-pressed="false" aria-controls="photo-reference">配色参考</button>
             <button id="labels-toggle" class="ghost toggle" type="button" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
               标注
@@ -91,6 +87,11 @@
         <div class="interaction-note" id="interaction-note">拖动旋转 <span>·</span> 滚轮或双指缩放 <span class="assembly-hint">·</span> <span class="assembly-hint hint-text">点击部件查看特写</span></div>
         <noscript>请启用 JavaScript 以查看可交互的 3D 模型。</noscript>
       </section>
+      <section id="model-label-key" class="model-label-key" aria-label="整机部件标注" hidden>
+        <h2>整机标注</h2>
+        <div id="model-label-items"></div>
+      </section>
+      </div>
       <aside class="panel" aria-label="部件与参数">
         <div class="tabs" role="tablist" aria-label="查看内容">
           <button id="tab-parts" role="tab" aria-selected="true" aria-controls="pane-parts" type="button">部件详情</button>
@@ -112,6 +113,18 @@
           </div>
           <div class="part-list-head"><h3>系统部件</h3><span id="part-count"></span></div>
           <div id="part-list" class="part-list"></div>
+          <div class="part-list-head safety-list-head"><h3>安全防护示意</h3></div>
+          <div id="safety-part-list" class="part-list safety-part-list"></div>
+          <details class="safety-basis">
+            <summary>适用标准与说明</summary>
+            <p>装置位置用于说明功能。实际配置、控爆措施和联锁须按粉尘特性及现场工况确定，并按适用标准设计和验收。</p>
+            <ul>
+              <li><a href="https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=FAAB87ED78F8CA2A1EF4D75F731602A3" target="_blank" rel="noopener noreferrer">GB 15577-2018 粉尘防爆安全规程</a></li>
+              <li><a href="https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=F9F477F790DAAD7D19CD4229C61C88D3" target="_blank" rel="noopener noreferrer">GB 17919-2025 可燃性粉尘除尘系统防爆安全规范</a></li>
+              <li><a href="https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=F60B16F6F204597DDAFD8CCCFC931E11" target="_blank" rel="noopener noreferrer">GB 15605-2024 粉尘爆炸泄压规范</a></li>
+              <li><a href="https://std.samr.gov.cn/hb/search/stdHBDetailedCNF?id=460FBF4254442E79E06397BE0A0AA2A9" target="_blank" rel="noopener noreferrer">AQ 4228-2025 木材加工系统粉尘防爆安全规范</a></li>
+            </ul>
+          </details>
         </div>
         <div class="pane" id="pane-principle" role="tabpanel" aria-labelledby="tab-principle" hidden>
           <h2>除尘工作原理</h2>
@@ -137,6 +150,7 @@
             <div><dt>旋转视角</dt><dd>在模型上拖动鼠标，或单指滑动。</dd></div>
             <div><dt>看清细节</dt><dd>滚动鼠标滚轮、双指捏合，或使用右下角的缩放按钮。</dd></div>
             <div><dt>单独查看部件</dt><dd>点击模型、标签或部件列表，放大并旋转查看单件。滤袋特写可在单条滤袋与袋笼、整组滤袋之间切换。</dd></div>
+            <div><dt>查安全防护</dt><dd>黄色标注对应安全防护部件。窄屏可点击图中编号或图下名称查看详情。</dd></div>
             <div><dt>拆解与复位</dt><dd>用「拆解此部件」查看单件与整机的相对位置，或用「展开整机」查看总体结构。</dd></div>
             <div><dt>播放工作原理</dt><dd>点击「开启演示」，跟随动态气流查看过滤、脉冲清灰和卸灰。也可以选择某一步单独查看。</dd></div>
             <div><dt>查看风机和电柜内部</dt><dd>打开对应部件特写，可演示叶轮旋转，或打开 PLC 柜门并切换模拟通断电。</dd></div>
@@ -147,7 +161,7 @@
     </div>
     <footer>
       <span>江苏安能环保科技有限公司</span>
-      <span>箱体按资料外形尺寸建模。风管、支架细节和安装位置为结构示意。</span>
+      <span>安全防护为通用功能示意。现场配置及安装须按适用标准设计与验收。</span>
     </footer>
   </main>
   <div id="notice" class="notice" role="status"></div>

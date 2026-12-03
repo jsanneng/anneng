@@ -30,10 +30,25 @@ const allParts = [
     params: [] },
   { id: "support", name: "支架、爬梯与平台", category: "主体结构", anchor: [-1.50, 4.76, 1.12], offset: [-.14, -.16, -1.70],
     description: "浅色立柱支撑箱体和灰斗。红色护笼爬梯通往橙色检修平台。",
-    params: [["结构配置", "支架、平台与爬梯"], ["平台标高 · mm", "待详图确认"], ["外观配色", "沿用上一版"]] },
+    params: [["结构配置", "支架、平台与爬梯"], ["平台标高 · mm", "待详图确认"]] },
   { id: "crusher", name: "在线粉碎机", category: "回收配套", anchor: [-3,1,.2], offset: [-.92,.3,1.33], powers:[90],
     description: "资料列为 90 kW 除尘系统的配套设备，用于在线粉碎回收。",
-    params: [["设备型号", "ANFS-400-22KW"], ["配套电机功率", "22 kW"], ["数量", "1 套"]] }
+    params: [["设备型号", "ANFS-400-22KW"], ["配套电机功率", "22 kW"], ["数量", "1 套"]] },
+  { id:"isolation", name:"隔爆阀", category:"安全防护示意", safety:true, offset:[0,.8,1.05],
+    description:"在相应风管上设置隔爆装置时，其作用是限制爆炸火焰和压力向相连系统传播。隔爆应与适用的控爆措施共同设计。",
+    params:[["展示内容","隔爆阀外形与管路关系"],["项目核定","适用类型、选型及联锁"]] },
+  { id:"vent", name:"泄爆片", category:"安全防护示意", safety:true, offset:[.30,.77,1.63],
+    description:"采用泄爆措施时，泄爆片提供受控泄压通道。泄压方案和泄放方向须按现场风险及适用标准核定。",
+    params:[["展示内容","箱体上的泄爆片位置"],["参考标准","GB 15605-2024"]] },
+  { id:"spark", name:"火花探测与熄灭", category:"安全防护示意", safety:true, offset:[0,1.15,.63],
+    description:"当风管存在火花等点火源风险时，探测器监测火花，配套装置执行熄灭或相应处置。示意同时展示探测与熄灭两类组件。",
+    params:[["展示内容","探测头与熄灭组件"],["项目核定","风险评估及安全联动"]] },
+  { id:"monitor", name:"压差与温度监测", category:"安全防护示意", safety:true, offset:[.65,.49,1.02],
+    description:"压差监测反映过滤运行状态。温度异常监测、声光报警及保护联锁按项目风险与适用标准确定。",
+    params:[["展示内容","压差仪表、测点、温度探头和报警组件"],["报警及联锁","按项目安全设计核定"]] },
+  { id:"ground", name:"防静电接地与跨接", category:"安全防护示意", safety:true, offset:[.26,.22,1.39],
+    description:"设备及金属管路的接地有助于导走静电。跨接用于保持可能中断的金属连接处的电气连续性。",
+    params:[["展示内容","接地端子、接地线、法兰跨接"],["项目核定","电气连续性及防静电接地"]] }
 ];
 
 const $ = (selector) => document.querySelector(selector);
@@ -53,7 +68,8 @@ const palette = {
   fabric: [228, 216, 185], textile: [204, 185, 150], seam: [152, 116, 77], lining: [119, 98, 71], cage: [175, 191, 193],
   cabinet: [214, 220, 212], signal: [94, 221, 186], motor: [62, 100, 119], badge: [33, 91, 82], warning: [222, 170, 46],
   cream: [229, 219, 188], creamEdge: [192, 185, 160], orange: [207, 134, 60], orangeEdge: [173, 100, 39],
-  red: [144, 54, 45], redDark: [108, 53, 44], teal: [62, 111, 104], iron: [124, 133, 130], cap: [109, 113, 92]
+  red: [144, 54, 45], redDark: [108, 53, 44], teal: [62, 111, 104], iron: [124, 133, 130], cap: [109, 113, 92],
+  groundCable: [90, 168, 113]
 };
 
 const add = (a, b) => a.map((value, i) => value + b[i]);
@@ -85,6 +101,8 @@ for (const part of allParts) {
   part.label.type = "button";
   part.label.className = "model-label";
   part.label.textContent = part.name;
+  part.label.setAttribute("aria-label",part.name);
+  part.label.classList.toggle("safety-label",Boolean(part.safety));
   part.label.tabIndex = -1;
   part.label.onclick = () => focusPart(part);
   labels.append(part.label);
@@ -92,7 +110,15 @@ for (const part of allParts) {
   part.button.type = "button";
   part.button.textContent = part.name;
   part.button.onclick = () => focusPart(part);
-  $("#part-list").append(part.button);
+  $(part.safety?"#safety-part-list":"#part-list").append(part.button);
+  part.key=document.createElement("button");
+  part.key.type="button";
+  part.key.classList.toggle("safety-label",Boolean(part.safety));
+  part.keyNumber=document.createElement("span");
+  part.keyNumber.setAttribute("aria-hidden","true");
+  part.key.append(part.keyNumber,document.createTextNode(part.name));
+  part.key.onclick=()=>focusPart(part);
+  $("#model-label-items").append(part.key);
 }
 
 function face(id, points, material, center, line = .20) {
@@ -188,7 +214,7 @@ let filterView = "sample";
 let savedAssemblyCamera = null;
 let focusAmount = 1;
 let showLabels = true;
-let showReference = false;
+let compactLabels = false;
 let width = 0;
 let height = 0;
 let pixelRatio = 1;
@@ -280,7 +306,6 @@ function activateModel(spec) {
   parts = allParts.filter(part => !part.powers || part.powers.includes(spec.power));
   isolated = null;
   savedAssemblyCamera = null;
-  showReference = false;
   selected = byId.get("filters");
   frameOrigin = undefined;
   frameFit = undefined;
@@ -289,6 +314,11 @@ function activateModel(spec) {
     part.progress = part.goal = 0;
     part.label.hidden = true;
     part.button.hidden = !parts.includes(part);
+    part.key.hidden = part.button.hidden;
+  }
+  for (const [index,part] of parts.entries()) {
+    part.keyNumber.textContent=String(index+1);
+    part.number=String(index+1);
   }
   byId.get("filters").tubes = [];
   buildConfiguredModel(spec);
@@ -315,7 +345,7 @@ function updateParameters() {
   const spec = currentSpec;
   $("#envelope-power").textContent = `${spec.power} kW 规格`;
   $("#envelope-dimensions").textContent = showDimensions(spec);
-  $("#part-count").textContent = `${parts.length} 个部件`;
+  $("#part-count").textContent = `${parts.filter(part=>!part.safety).length} 个部件`;
   $("#model-spec-title").textContent = `${spec.power} kW 设备参数`;
   $("#model-note").textContent = spec.note;
   renderRows($("#model-spec-list"),[
@@ -329,6 +359,7 @@ function updateParameters() {
   byId.get("filters").params = [["滤袋规格",`Ø160 × ${spec.bagLength} mm`],["滤袋数量",`${spec.bagCount} 条`],["过滤面积",`${spec.filterArea} m²`]];
   byId.get("pulse").params = [["电磁阀",`${spec.pulseValves} 只`],["喷吹气源",`${spec.pulseAir} MPa`],["清灰方式","脉冲喷吹"]];
   byId.get("inlet").params = [["主风管设计风速",`${spec.mainDuctSpeed} m/s`],["运行方式","负压引风"]];
+  byId.get("filters").params.push(["涉爆工况","适用的阻燃防静电滤料须按项目选定"]);
   byId.get("fan").params = [["风机",spec.fan],["处理风量",showFlow(spec)],["风压","3,200–3,500 Pa"],["消音器规格",`${spec.silencer} mm`]];
   byId.get("control").params = [["柜体规格",`${spec.power} kW`],["监测","压差监测、恒压控制"]];
   for (const button of $("#model-options").children) {
@@ -340,6 +371,8 @@ function resize() {
   const bounds = canvas.getBoundingClientRect();
   width = bounds.width;
   height = bounds.height;
+  compactLabels = width<725;
+  updateLabelKey();
   pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
@@ -362,7 +395,7 @@ function assemblyView(right,up) {
   const local = corners.map((point) => subtract(point,limits));
   const spanX = Math.max(...local.map((point) => Math.abs(dot(point,right))));
   const spanY = Math.max(...local.map((point) => Math.abs(dot(point,up))));
-  return {center:limits,fit:Math.min(width*.408/spanX,height*(width<510?.340:.385)/spanY)};
+  return {center:limits,fit:Math.min(width*(compactLabels?.408:.369)/spanX,height*(width<510?.340:.385)/spanY)};
 }
 
 function draw(time) {
@@ -696,42 +729,48 @@ function paintLabels(project) {
     return;
   }
   for (const label of labelFilterSample) label.element.hidden = true;
-  const mobile = width < 510;
-  const labelParts = [selected, ...parts.filter((part) => part !== selected)];
-  const visible = [];
-  const callouts = mobile ? ["housing","pulse","fan"] : ["housing","pulse","hopper","fan","support"];
-  for (const part of labelParts) {
-    const internalFilter = part.id === "filters" && byId.get("housing").progress < .4 && part.progress < .4;
-    let show = showLabels && !internalFilter && (part === selected || part.progress > .52 || callouts.includes(part.id));
-    const anchor = project(add(part.anchor,part.shift));
-    let x = anchor[0] + (anchor[0] < width*.53 ? -1 : 1)*(mobile ? 35 : 61);
-    let y = anchor[1] + (part.id === "pulse" || part.id === "plate" ? -17 : part.id === "inlet" ? -34 : 2);
-    const labelWidth = part.name.length*(mobile ? 12 : 13)+19;
-    if (show) {
-      x = clamp(x,labelWidth/2+7,width-labelWidth/2-7);
-      if (anchor[0] < 0 || anchor[0] > width || anchor[1] < 27 || anchor[1] > height-83) show = false;
-      for (let i=0; show && i<visible.length; i++) {
-        const other = visible[i];
-        if (Math.abs(x-other.x)<(labelWidth+other.w)/2+4 && Math.abs(y-other.y)<28) {
-          if (y-30>63) y -= 30;
-          else show = false;
-        }
-      }
-      if (y < 61 || y > height-98 || (mobile && visible.length >= 5)) show = false;
-    }
-    part.label.hidden = !show;
-    part.label.classList.toggle("active",part === selected);
-    if (!show) continue;
-    visible.push({x,y,w:labelWidth});
+  if (!showLabels) {
+    for(const part of parts)part.label.hidden=true;
+    return;
+  }
+  const entries=parts.map(part=>({part,anchor:project(part.anchor,part.shift)}))
+    .sort((a,b)=>a.anchor[0]-b.anchor[0]);
+  const partition=Math.ceil(entries.length/2);
+  paintLabelColumn(entries.slice(0,partition),false);
+  paintLabelColumn(entries.slice(partition),true);
+}
+
+function paintLabelColumn(entries,onRight) {
+  const top=101, bottom=height-104;
+  const interval=Math.min(31,(bottom-top)/Math.max(1,entries.length-1));
+  entries.sort((a,b)=>a.anchor[1]-b.anchor[1]);
+  let previous=top-interval;
+  for(const [index,{part,anchor}] of entries.entries()){
+    const display=compactLabels?part.number:part.name;
+    if(part.label.textContent!==display)part.label.textContent=display;
+    part.label.hidden=false;
+    part.label.classList.toggle("numbered-label",compactLabels);
+    part.label.classList.toggle("active",part===selected);
+    const labelHalf=compactLabels?14:Math.max(29,part.name.length*6.45+12);
+    const x=onRight?width-labelHalf-9:labelHalf+9;
+    const y=clamp(anchor[1],previous+interval,bottom-(entries.length-index-1)*interval);
+    previous=y;
     positionLabel(part.label,x,y);
-    context.strokeStyle = part === selected ? "#7ae8cb" : "#9cb6c6a6";
-    context.lineWidth = 1;
-    drawLine(anchor,[x,y]);
-    context.fillStyle = context.strokeStyle;
+    const [ax,ay]=anchor;
+    if(ax<0||ax>width||ay<43||ay>height-80)continue;
+    const lineEnd=x+(onRight?-1:1)*Math.max(0,labelHalf-4);
+    context.strokeStyle=part.safety?"#e2af66ab":part===selected?"#7ae8cb":"#a0bbc987";
+    context.lineWidth=1;
+    drawLine(anchor,[lineEnd,y]);
+    context.fillStyle=context.strokeStyle;
     context.beginPath();
-    context.arc(anchor[0],anchor[1],2.4,0,2*Math.PI);
+    context.arc(ax,ay,2.3,0,Math.PI*2);
     context.fill();
   }
+}
+
+function updateLabelKey() {
+  $("#model-label-key").hidden=!compactLabels||!showLabels||Boolean(isolated)||operation.enabled;
 }
 
 function positionLabel(element,x,y) {
@@ -769,7 +808,6 @@ function revealStage() {
 
 function focusPart(part) {
   stopOperation();
-  showReference = false;
   if (!isolated) savedAssemblyCamera = { ...camera };
   if (isolated !== part) {
     isolated = part;
@@ -799,7 +837,6 @@ function returnAssembly() {
 
 function toggleSelectedPart() {
   stopOperation();
-  showReference = false;
   returnAssembly();
   selected.goal = selected.goal ? 0 : 1;
   updateDetails();
@@ -831,12 +868,7 @@ function updateDetails() {
   $("#explode span").textContent = expanded ? "收拢整机" : "展开整机";
   $("#stage").classList.toggle("is-inspecting",Boolean(isolated));
   $("#envelope-caption").hidden = expanded || operation.enabled;
-  $("#view-mode").textContent = showReference ? "配色参考" : operation.enabled ? "工作原理" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
-  $("#reference-toggle").textContent = showReference ? "返回 3D" : "配色参考";
-  $("#reference-toggle").setAttribute("aria-pressed",String(showReference));
-  $("#photo-reference").hidden = !showReference;
-  $("#stage").classList.toggle("is-reference",showReference);
-  canvas.tabIndex = showReference ? -1 : 0;
+  $("#view-mode").textContent = operation.enabled ? "工作原理" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
   $("#focus-caption").hidden = !isolated;
   $("#focus-title").textContent = isolated?.name ?? "";
   $("#explode").hidden = $("#assemble").hidden = Boolean(isolated) || operation.enabled;
@@ -846,6 +878,7 @@ function updateDetails() {
   $("#bank-view").setAttribute("aria-pressed",String(filterView === "bank"));
   $("#interaction-note").classList.toggle("is-inspecting",Boolean(isolated));
   $("#stage").classList.toggle("is-operating",operation.enabled);
+  updateLabelKey();
   updateInspectionControls();
 }
 
@@ -966,13 +999,8 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 $("#labels-toggle").onclick = () => {
   showLabels = !showLabels;
   $("#labels-toggle").setAttribute("aria-pressed",String(showLabels));
+  updateLabelKey();
   requestDraw();
-};
-$("#reference-toggle").onclick = () => {
-  stopOperation();
-  showReference = !showReference;
-  updateDetails();
-  if (!showReference) requestDraw();
 };
 $("#focus-part").onclick = () => {
   if (isolated) {

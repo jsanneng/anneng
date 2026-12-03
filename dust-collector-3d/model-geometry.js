@@ -136,6 +136,7 @@ function buildConfiguredModel(spec) {
   const inletEnd = stackSide*(side+1.21);
   const inletStart = stackSide*(side-.04);
   const ductDiameter = spec.power === 45 ? .70 : .80;
+  const protectionInlet = stackSide*(side+2.37);
   const exhaust = stackSide*(side+.87);
   cylinder("inlet",[inletStart,ductHeight,-.49],[inletEnd,ductHeight,-.49],ductDiameter*.54,"pipe",26);
   for (const x of [inletStart,inletEnd]) cylinder("inlet",[x-.026,ductHeight,-.49],[x+.026,ductHeight,-.49],
@@ -147,6 +148,9 @@ function buildConfiguredModel(spec) {
   }
   cylinder("inlet",[inletEnd+stackSide*.007,ductHeight,-.49],[inletEnd+stackSide*.016,ductHeight,-.49],
     ductDiameter*.46,"dark",24);
+  cylinder("inlet",[inletEnd,ductHeight,-.49],[protectionInlet,ductHeight,-.49],ductDiameter*.54,"pipe",24);
+  cylinder("inlet",[protectionInlet,ductHeight,-.49],[protectionInlet+stackSide*.05,ductHeight,-.49],
+    ductDiameter*.58,"brushed",24);
   const stackTop = height+.71;
   const motorSize = spec.power === 90 ? .29 : .24;
   cylinder("fan",[exhaust,1.12,.23],[exhaust,stackTop-.15,.23],ductDiameter/2,"pipe",26);
@@ -197,9 +201,75 @@ function buildConfiguredModel(spec) {
     support:[ladderX,walkwayHeight*.71,front+.24]
   };
   for (const [id,point] of Object.entries(anchorPoints)) byId.get(id).anchor = point;
+  buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,base,tubeSheet});
   const ductOffsets = { inlet:[stackSide*1.55,.74,-.37], fan:[stackSide*1.40,.12,-.30],
     airlock:[-stackSide*.47,-.18,1.65], housing:[1.75,.24,1.25], support:[-.58,.0,-1.58] };
   for (const [id,offset] of Object.entries(ductOffsets)) byId.get(id).offset = offset;
+}
+
+function buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,base,tubeSheet}) {
+  // These shapes illustrate functions, without specifying installation dimensions or settings.
+  const valveX=stackSide*(side+.63), sparkX=stackSide*(side+1.83), pipeZ=-.49;
+  const valveRadius=ductDiameter*.70;
+  cylinder("isolation",[valveX-.25,ductHeight,pipeZ],[valveX+.25,ductHeight,pipeZ],valveRadius,"orange",24);
+  for(const dx of [-.265,.265]){
+    cylinder("isolation",[valveX+dx-.025,ductHeight,pipeZ],[valveX+dx+.025,ductHeight,pipeZ],valveRadius+.034,"rim",20);
+  }
+  box("isolation",valveX,ductHeight+valveRadius*.89,pipeZ,.62,.29,.67,"orangeEdge");
+  box("isolation",valveX,ductHeight+valveRadius+ .14,pipeZ,.46,.11,.53,"warning");
+  box("isolation",valveX+.15,ductHeight+valveRadius+.17,pipeZ+.26,.125,.082,.098,"dark");
+  for (const dx of [-.23,.23]) bolt("isolation",valveX+dx,ductHeight+valveRadius+.20,pipeZ,[0,1,0]);
+
+  for(const fraction of [-.48,.40]){
+    const x=side*fraction,y=base+2.44,z=front+.093;
+    box("vent",x,y,z,.78,.80,.102,"redDark");
+    box("vent",x,y,z+.069,.63,.65,.046,"brushed");
+    box("vent",x,y-.25,z+.098,.32,.070,.012,"warning");
+    for(const dx of [-.34,.34])for(const dy of [-.35,.35])bolt("vent",x+dx,y+dy,z+.06);
+  }
+  const sensorY=ductHeight+ductDiameter*.46;
+  for(const dx of [-.15,.19]){
+    box("spark",sparkX+dx,sensorY+.06,pipeZ+.098,.13,.14,.16,"dark");
+    cylinder("spark",[sparkX+dx,sensorY+.075,pipeZ+.16],[sparkX+dx,sensorY+.075,pipeZ+.213],.047,"warning",12);
+  }
+  const sprayX=sparkX-stackSide*.38;
+  cylinder("spark",[sprayX,sensorY-.04,pipeZ],[sprayX,sensorY+.29,pipeZ],.042,"brushed",12);
+  cylinder("spark",[sprayX,sensorY+.27,pipeZ],[sprayX,sensorY+.27,pipeZ+.42],.034,"motor",12);
+  box("spark",sprayX,sensorY+.27,pipeZ+.28,.14,.13,.14,"teal");
+
+  const gaugeX=side*.75,gaugeY=base+1.06,gaugeZ=front+.20;
+  box("monitor",gaugeX,gaugeY,gaugeZ,.42,.33,.15,"motor");
+  box("monitor",gaugeX,gaugeY+.033,gaugeZ+.087,.29,.126,.022,"dark");
+  box("monitor",gaugeX-.045,gaugeY+.035,gaugeZ+.100,.164,.053,.012,"signal");
+  for(const [i,material] of ["teal","brushed"].entries()){
+    const x=gaugeX-.15+i*.30;
+    cylinder("monitor",[x,gaugeY+.19,gaugeZ],[x,tubeSheet-.24-i*.65,gaugeZ],.016,material,8);
+    cylinder("monitor",[x,tubeSheet-.24-i*.65,gaugeZ],[x,tubeSheet-.24-i*.65,front-.042],.016,material,8);
+  }
+  const gaugeTop=tubeSheet+.09;
+  cylinder("monitor",[gaugeX,gaugeTop,front-.07],[gaugeX,gaugeTop,front+.115],.036,"hardware",10);
+  box("monitor",gaugeX,gaugeTop,front+.15,.105,.11,.117,"warning");
+  box("monitor",gaugeX,.91,front+.10,.22,.34,.11,"redDark");
+  box("monitor",gaugeX,1.04,front+.184,.115,.076,.025,"warning");
+
+  const lugX=side-.12,lugZ=front-.06;
+  box("ground",lugX,.50,lugZ,.15,.14,.05,"warning");
+  bolt("ground",lugX,.50,lugZ+.029);
+  cylinder("ground",[lugX,.49,lugZ+.03],[lugX+.12,.36,lugZ+.10],.028,"groundCable",10);
+  cylinder("ground",[lugX+.12,.36,lugZ+.10],[lugX+.12,.082,lugZ+.12],.028,"groundCable",10);
+  cylinder("ground",[valveX-.38,ductHeight-.10,pipeZ+.39],[valveX+.38,ductHeight-.10,pipeZ+.39],.033,"groundCable",10);
+  for(const dx of [-.38,.38])box("ground",valveX+dx,ductHeight-.10,pipeZ+.385,.09,.09,.045,"brushed");
+
+  const markers={
+    isolation:[valveX,ductHeight+valveRadius+.17,pipeZ+.25],
+    vent:[side*.40,base+2.42,front+.19],
+    spark:[sparkX+.13,sensorY+.20,pipeZ+.25],
+    monitor:[gaugeX,gaugeY,gaugeZ+.10],
+    ground:[lugX,.41,lugZ+.13]
+  };
+  for(const [id,point] of Object.entries(markers))byId.get(id).anchor=point;
+  byId.get("isolation").offset=[stackSide*.67,.58,1.02];
+  byId.get("spark").offset=[stackSide*.92,1.09,.13];
 }
 
 function createFilterDetail() {

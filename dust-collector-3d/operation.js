@@ -36,7 +36,7 @@ function rebuildFlowTracks() {
   const inletHeight = base+1.45;
   const exit = side*(half+.87), outlet = -side*(half-.16);
   const dirty = {kind:"dust",speed:2.1,points:[
-    [side*(half+1.32),inletHeight,-.48],[side*(half-.4),inletHeight,-.48],
+    [side*(half+2.38),inletHeight,-.48],[side*(half-.4),inletHeight,-.48],
     [side*half*.20,inletHeight-.16,-.10],[0,base+.49,.39]
   ]};
   const separation = {kind:"dust",speed:1.65,points:[[0,base+.55,.41],[.19,base-.05,.31],[.29,1.56,.14]]};
@@ -164,7 +164,6 @@ function setOperationPlay(play) {
 function startOperation(play = !reducedMotion.matches,index = 0) {
   if (!operation.enabled) {
     returnAssembly();
-    showReference=false;
     operation.goals=new Map(parts.map(part=>[part.id,part.goal]));
     for (const part of parts) part.goal=0;
     operation.enabled=true;
