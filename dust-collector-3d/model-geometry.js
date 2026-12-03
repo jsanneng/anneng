@@ -202,9 +202,20 @@ function buildConfiguredModel(spec) {
   };
   for (const [id,point] of Object.entries(anchorPoints)) byId.get(id).anchor = point;
   buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,base,tubeSheet});
-  const ductOffsets = { inlet:[stackSide*1.55,.74,-.37], fan:[stackSide*1.40,.12,-.30],
-    airlock:[-stackSide*.47,-.18,1.65], housing:[1.75,.24,1.25], support:[-.58,.0,-1.58] };
-  for (const [id,offset] of Object.entries(ductOffsets)) byId.get(id).offset = offset;
+
+  // Use the installation axes so the exploded positions stay fixed when the view rotates.
+  const bagLength = spec.bagLength/1000;
+  const ductShift = stackSide*(spec.power===45 ? 4.88 : 3.62);
+  const explodedOffsets = {
+    housing:[0,0,-1.25], filters:[0,bagLength+1.28,.65],
+    plate:[0,bagLength+2.34,-.45], pulse:[0,bagLength+3.75,1.55],
+    hopper:[0,-.91,.58], airlock:[0,-1.52,.90], support:[-3.34,-.24,-3.62],
+    inlet:[ductShift,.77,-.74], fan:[stackSide*1.20,0,.94],
+    isolation:[ductShift+stackSide*.18,1.47,-.49], spark:[ductShift+stackSide*.59,1.75,-.72],
+    control:[-.83,-.11,1.60], crusher:[2.38,-.04,1.68],
+    vent:[.24,-.15,2.52], monitor:[1.50,.19,1.68], ground:[.24,-.09,1.84]
+  };
+  for (const [id,offset] of Object.entries(explodedOffsets)) byId.get(id).offset = offset;
 }
 
 function buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,base,tubeSheet}) {
@@ -268,8 +279,6 @@ function buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,b
     ground:[lugX,.41,lugZ+.13]
   };
   for(const [id,point] of Object.entries(markers))byId.get(id).anchor=point;
-  byId.get("isolation").offset=[stackSide*.67,.58,1.02];
-  byId.get("spark").offset=[stackSide*.92,1.09,.13];
 }
 
 function createFilterDetail() {

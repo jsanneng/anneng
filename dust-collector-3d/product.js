@@ -1,52 +1,52 @@
 "use strict";
 
 const allParts = [
-  { id: "housing", name: "除尘箱体", category: "主体结构", anchor: [.92, 4.15, .91], offset: [1.85, .22, .95],
+  { id: "housing", name: "除尘箱体", category: "主体结构", anchor: [.92, 4.15, .91],
     description: "浅色模块箱体围合过滤室。主箱体按资料外形尺寸比例建模，板件分格和检修细节作展示处理。",
     params: [] },
-  { id: "filters", name: "滤袋与袋笼", category: "过滤系统", anchor: [.07, 4.82, .61], offset: [.27, .44, 2.07],
+  { id: "filters", name: "滤袋与袋笼", category: "过滤系统", anchor: [.07, 4.82, .61],
     description: "滤袋截留粉尘，袋笼从内侧支撑滤袋。特写可查看袋口、袋身、缝线和袋笼骨架，也可切换至整组布置。",
     params: [] },
-  { id: "plate", name: "花板与净气室", category: "过滤系统", anchor: [.73, 6.42, .66], offset: [.50, 1.16, -.55],
+  { id: "plate", name: "花板与净气室", category: "过滤系统", anchor: [.73, 6.42, .66],
     description: "花板固定滤袋并隔开含尘室与净气室。净气室汇集过滤后的空气并引向排风侧。",
     params: [["布置参数", "袋孔数量、孔距"], ["检修形式", "按设备布置选配"], ["花板尺寸 · mm", "按滤袋布置确定"]] },
-  { id: "pulse", name: "脉冲喷吹组件", category: "清灰系统", anchor: [.67, 6.09, 1.27], offset: [1.0, .92, 1.55],
+  { id: "pulse", name: "脉冲喷吹组件", category: "清灰系统", anchor: [.67, 6.09, 1.27],
     description: "气包、脉冲阀和喷吹管配合，按控制程序喷吹压缩空气，使滤袋表面附着的粉尘落入灰斗。",
     params: [] },
-  { id: "inlet", name: "侧接风管", category: "风路系统", anchor: [-1.74, 4.45, -.13], offset: [-1.43, .63, -.55],
+  { id: "inlet", name: "侧接风管", category: "风路系统", anchor: [-1.74, 4.45, -.13],
     description: "侧接风管连接车间集尘主管和箱体。模型展示接管关系，现场风管走向按布置图确定。",
     params: [["风管口径 · mm", "按设计风量选定"], ["接管形式", "按现场布置确定"], ["运行方式", "负压引风"]] },
-  { id: "hopper", name: "集灰斗", category: "集灰系统", anchor: [.47, 2.68, .59], offset: [.76, -.40, 1.52],
+  { id: "hopper", name: "集灰斗", category: "集灰系统", anchor: [.47, 2.68, .59],
     description: "汇集自然沉降和喷吹清灰落下的粉尘，并将粉尘导向底部卸料口。",
     params: [["展示结构", "分段汇灰"], ["出料口尺寸 · mm", "待详图确认"], ["灰斗分段", "按展示比例示意"]] },
-  { id: "airlock", name: "螺旋输送与卸料", category: "卸灰系统", anchor: [.07, 1.10, .28], offset: [1.02, .05, 1.24],
+  { id: "airlock", name: "螺旋输送与卸料", category: "卸灰系统", anchor: [.07, 1.10, .28],
     description: "灰斗落料汇入底部螺旋输送机，再经旋转卸料机排出。",
     params: [["螺旋输送机", "1 套"], ["卸料机", "1 套"], ["卸料能力", "按集灰量选配"]] },
-  { id: "fan", name: "引风机与排风筒", category: "风路系统", anchor: [-2.63, 3.58, .20], offset: [-1.04, .3, .55],
+  { id: "fan", name: "引风机与排风筒", category: "风路系统", anchor: [-2.63, 3.58, .20],
     description: "引风机提供负压，净化气体通过消音段和排风筒排出。",
     params: [] },
-  { id: "control", name: "PLC 控制柜", category: "电气控制", anchor: [-.83, 5.61, .94], offset: [-.45, .36, 1.67],
+  { id: "control", name: "PLC 控制柜", category: "电气控制", anchor: [-.83, 5.61, .94],
     description: "控制柜用于风机、清灰和卸灰控制，具体安装与电气联锁按项目方案确定。",
     params: [] },
-  { id: "support", name: "支架、爬梯与平台", category: "主体结构", anchor: [-1.50, 4.76, 1.12], offset: [-.14, -.16, -1.70],
+  { id: "support", name: "支架、爬梯与平台", category: "主体结构", anchor: [-1.50, 4.76, 1.12],
     description: "浅色立柱支撑箱体和灰斗。红色护笼爬梯通往橙色检修平台。",
     params: [["结构配置", "支架、平台与爬梯"], ["平台标高 · mm", "待详图确认"]] },
-  { id: "crusher", name: "在线粉碎机", category: "回收配套", anchor: [-3,1,.2], offset: [-.92,.3,1.33], powers:[90],
+  { id: "crusher", name: "在线粉碎机", category: "回收配套", anchor: [-3,1,.2], powers:[90],
     description: "资料列为 90 kW 除尘系统的配套设备，用于在线粉碎回收。",
     params: [["设备型号", "ANFS-400-22KW"], ["配套电机功率", "22 kW"], ["数量", "1 套"]] },
-  { id:"isolation", name:"隔爆阀", category:"安全防护示意", safety:true, offset:[0,.8,1.05],
+  { id:"isolation", name:"隔爆阀", category:"安全防护示意", safety:true,
     description:"在相应风管上设置隔爆装置时，其作用是限制爆炸火焰和压力向相连系统传播。隔爆应与适用的控爆措施共同设计。",
     params:[["展示内容","隔爆阀外形与管路关系"],["项目核定","适用类型、选型及联锁"]] },
-  { id:"vent", name:"泄爆片", category:"安全防护示意", safety:true, offset:[.30,.77,1.63],
+  { id:"vent", name:"泄爆片", category:"安全防护示意", safety:true,
     description:"采用泄爆措施时，泄爆片提供受控泄压通道。泄压方案和泄放方向须按现场风险及适用标准核定。",
     params:[["展示内容","箱体上的泄爆片位置"],["参考标准","GB 15605-2024"]] },
-  { id:"spark", name:"火花探测与熄灭", category:"安全防护示意", safety:true, offset:[0,1.15,.63],
+  { id:"spark", name:"火花探测与熄灭", category:"安全防护示意", safety:true,
     description:"当风管存在火花等点火源风险时，探测器监测火花，配套装置执行熄灭或相应处置。示意同时展示探测与熄灭两类组件。",
     params:[["展示内容","探测头与熄灭组件"],["项目核定","风险评估及安全联动"]] },
-  { id:"monitor", name:"压差与温度监测", category:"安全防护示意", safety:true, offset:[.65,.49,1.02],
+  { id:"monitor", name:"压差与温度监测", category:"安全防护示意", safety:true,
     description:"压差监测反映过滤运行状态。温度异常监测、声光报警及保护联锁按项目风险与适用标准确定。",
     params:[["展示内容","压差仪表、测点、温度探头和报警组件"],["报警及联锁","按项目安全设计核定"]] },
-  { id:"ground", name:"防静电接地与跨接", category:"安全防护示意", safety:true, offset:[.26,.22,1.39],
+  { id:"ground", name:"防静电接地与跨接", category:"安全防护示意", safety:true,
     description:"设备及金属管路的接地有助于导走静电。跨接用于保持可能中断的金属连接处的电气连续性。",
     params:[["展示内容","接地端子、接地线、法兰跨接"],["项目核定","电气连续性及防静电接地"]] }
 ];
@@ -205,8 +205,6 @@ let isolated = null;
 let filterView = "sample";
 let savedAssemblyCamera = null;
 let focusAmount = 1;
-let spread = 0;
-let explodedHitAreas = [];
 let showLabels = true;
 let width = 0;
 let height = 0;
@@ -301,8 +299,6 @@ function activateModel(spec) {
   isolated = null;
   savedAssemblyCamera = null;
   selected = byId.get("filters");
-  spread = 0;
-  explodedHitAreas = [];
   frameOrigin = undefined;
   frameFit = undefined;
   for (const part of allParts) {
@@ -375,85 +371,17 @@ function requestDraw() {
   requestAnimationFrame(draw);
 }
 
-function assemblyView(right,up) {
+function assemblyView(right,up,forward,expanded) {
   const corners = parts.flatMap((part) => part.bounds.corners.map((point) => add(point,part.shift)));
   const limits = [0,1,2].map((axis) => {
     const values = corners.map((point) => point[axis]);
     return (Math.min(...values)+Math.max(...values))/2;
   });
   const local = corners.map((point) => subtract(point,limits));
-  const spanX = Math.max(...local.map((point) => Math.abs(dot(point,right))));
-  const spanY = Math.max(...local.map((point) => Math.abs(dot(point,up))));
-  return {center:limits,fit:Math.min(width*(width<725?.408:.369)/spanX,height*(width<510?.340:.385)/spanY)};
-}
-
-function isFullyExpanded() {
-  return parts.every(part => part.goal === 1);
-}
-
-function layoutExplodedParts(right,up) {
-  // Pack the modules in the viewing plane using their projected bounds at this angle.
-  const narrow = width < 510;
-  const margin = narrow ? 8 : 24;
-  const gap = narrow ? 7 : 14;
-  const labelSpace = 38;
-  const availableWidth = width-2*margin;
-  const top = 66;
-  const bottom = height-90;
-  const groups = [
-    ["fan", "inlet", "isolation", "spark"],
-    ["plate", "housing", "hopper", "airlock"],
-    ["pulse", "filters"],
-    ["support", "vent"]
-  ];
-  if (narrow) {
-    groups[2].push("control", "crusher");
-    groups[3].push("monitor", "ground");
-  } else {
-    groups.push(["control", "monitor", "ground", "crusher"]);
-  }
-  const columns = groups.map(ids => {
-    const entries = ids.map(id => byId.get(id)).filter(part => parts.includes(part)).map(part => {
-      const {center,corners} = part.bounds;
-      const halfWidth = Math.max(...corners.map(point => Math.abs(dot(subtract(point,center),right))));
-      const halfHeight = Math.max(...corners.map(point => Math.abs(dot(subtract(point,center),up))));
-      return {part,halfWidth,halfHeight};
-    });
-    const span = Math.max(...entries.map(entry => 2*entry.halfWidth));
-    const stack = entries.reduce((sum,entry) => sum+2*entry.halfHeight,0);
-    return {entries,span,stack};
-  });
-  const minWidth = Math.min(narrow ? 72 : 108,availableWidth/columns.length);
-  const columnWidth = (column,fit) => Math.max(minWidth,column.span*fit+2*gap);
-  const totalWidth = fit => columns.reduce((sum,column) => sum+columnWidth(column,fit),0);
-  let fit = Math.max(1,Math.min(...columns.map(({entries,stack}) => (bottom-top-entries.length*labelSpace)/stack)));
-  if (totalWidth(fit)>availableWidth) {
-    let lower = 0;
-    for (let i=0; i<14; i++) {
-      const middle = (lower+fit)*.5;
-      if (totalWidth(middle)>availableWidth) fit=middle;
-      else lower=middle;
-    }
-    fit=lower;
-  }
-  const centerY = (top+bottom)*.5;
-  const slots = new Map();
-  let left = -totalWidth(fit)*.5;
-  for (const column of columns) {
-    const cellWidth = columnWidth(column,fit);
-    const x = left+cellWidth*.5;
-    let y = -(column.stack*fit+column.entries.length*labelSpace)*.5;
-    for (const {part,halfWidth,halfHeight} of column.entries) {
-      const center = y+halfHeight*fit;
-      slots.set(part,{
-        x, y:center, halfWidth:halfWidth*fit, halfHeight:halfHeight*fit,
-        labelY:y+2*halfHeight*fit+labelSpace*.5, labelWidth:cellWidth-4
-      });
-      y += 2*halfHeight*fit+labelSpace;
-    }
-    left += cellWidth;
-  }
-  return {fit,centerY,slots};
+  const framing = expanded ? local.map(point => scale(point,distance/Math.max(1,distance-dot(point,forward)))) : local;
+  const spanX = Math.max(...framing.map((point) => Math.abs(dot(point,right))));
+  const spanY = Math.max(...framing.map((point) => Math.abs(dot(point,up))));
+  return {center:limits,fit:Math.min(width*(expanded?.455:width<725?.408:.369)/spanX,height*(expanded?.362:width<510?.340:.385)/spanY)};
 }
 
 function draw(time) {
@@ -477,44 +405,32 @@ function draw(time) {
     if (Math.abs(part.goal - part.progress) < .002) part.progress = part.goal;
     part.shift = scale(part.offset, part.progress);
   }
-  const spreadGoal = Number(isFullyExpanded());
-  spread += (spreadGoal-spread)*smooth;
-  if (Math.abs(spreadGoal-spread)<.002) spread=spreadGoal;
 
   const forward = [Math.sin(camera.yaw)*Math.cos(camera.pitch), Math.sin(camera.pitch), Math.cos(camera.yaw)*Math.cos(camera.pitch)];
   const right = [Math.cos(camera.yaw), 0, -Math.sin(camera.yaw)];
   const up = cross(forward, right);
   const highlightDirection = normalize(add(forward,light));
   const showSample = isolated?.id === "filters" && filterView === "sample";
-  const {center,fit} = assemblyView(right,up);
+  const expanded = parts.some(part => part.progress>.02);
+  const {center,fit} = assemblyView(right,up,forward,expanded);
   frameOrigin = frameOrigin ? add(frameOrigin,scale(subtract(center,frameOrigin),smooth)) : center;
   frameFit = frameFit === undefined ? fit : frameFit+(fit-frameFit)*smooth;
 
   const focusBounds = showSample ? sampleBounds : fanCloseup ? fanBounds : cabinetCloseup ? cabinetBounds : isolated?.bounds;
   const origin = focusBounds ? focusBounds.center : frameOrigin;
   const zoomIn = focusBounds ? .73 + focusAmount*.27 : 1;
-  const spreadAmount = isolated ? 0 : spread;
-  const layout = spreadAmount ? layoutExplodedParts(right,up) : null;
-  if (layout) {
-    const inverseFit = 1/layout.fit;
-    for (const [part,{x,y}] of layout.slots) {
-      const destination = add(origin,add(scale(right,x*inverseFit),scale(up,-y*inverseFit)));
-      part.shift = add(scale(part.shift,1-spreadAmount),scale(subtract(destination,part.bounds.center),spreadAmount));
-    }
-  }
   const units = focusBounds
     ? Math.min(width*.418,height*.325) / focusBounds.radius * zoomIn * camera.zoom
-    : (layout ? frameFit+(layout.fit-frameFit)*spreadAmount : frameFit)*camera.zoom;
-  const eye = add(origin,scale(forward,distance/Math.max(.000001,1-spreadAmount)));
-  const centerY = focusBounds ? height*.495 : layout ? height*.472+(layout.centerY-height*.472)*spreadAmount : height*.472;
+    : frameFit * camera.zoom;
+  const eye = add(origin,scale(forward,distance));
   const zero = [0,0,0];
   const project = (point,shift = zero) => {
     const x = point[0]+shift[0]-origin[0], y = point[1]+shift[1]-origin[1], z = point[2]+shift[2]-origin[2];
     const depth = x*forward[0]+y*forward[1]+z*forward[2];
-    const perspective = distance / Math.max(1,distance-depth*(1-spreadAmount));
+    const perspective = distance / Math.max(1,distance - depth);
     return [
       width*.50+(x*right[0]+z*right[2])*units*perspective,
-      centerY-(x*up[0]+y*up[1]+z*up[2])*units*perspective,
+      height*(focusBounds ? .495 : .472)-(x*up[0]+y*up[1]+z*up[2])*units*perspective,
       depth
     ];
   };
@@ -523,11 +439,8 @@ function draw(time) {
   context.clearRect(0,0,width,height);
   if (isolated) paintDetailFloor(project,focusBounds);
   else {
-    if (spreadAmount<1) {
-      context.globalAlpha=1-spreadAmount;
-      paintFloor(project);
-      context.globalAlpha=1;
-    }
+    const floor = Math.min(0,...parts.map(part => part.bounds.corners[0][1]+part.shift[1]));
+    paintFloor(project,floor);
     paintPartGlows(project);
   }
   const visibleFaces = [];
@@ -537,7 +450,7 @@ function draw(time) {
     const shift = isolated ? zero : part.shift;
     const glow = isolated ? 0 : part.progress*(part === selected ? .70 : .32);
     if (part.tubes && !showSample) {
-      queueBags(visibleFaces,part,project,shift,units,glow,1-spreadAmount);
+      queueBags(visibleFaces,part,project,shift,units,glow);
       continue;
     }
     const offsetEye = subtract(eye,shift);
@@ -609,14 +522,10 @@ function draw(time) {
   }
   context.globalAlpha = 1;
   if (cabinetCloseup) paintCabinetIndicators(project,eye);
-  explodedHitAreas = spreadAmount===1 ? [...layout.slots].map(([part,slot]) => ({
-    part, x:width*.5+slot.x*camera.zoom, y:layout.centerY+slot.y*camera.zoom,
-    halfWidth:slot.halfWidth*camera.zoom, halfHeight:slot.halfHeight*camera.zoom
-  })) : [];
-  paintLabels(project,layout,spreadAmount);
+  paintLabels(project);
   synchronizeOperationView(project);
   if (focusAmount < 1 || (fanCloseup && inspection.fanSpinning) || (cabinetCloseup && inspection.doorAngle!==doorGoal) ||
-      spread!==spreadGoal || parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
+      parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
   else lastFrame = 0;
 }
 
@@ -649,12 +558,12 @@ function surfaceColor(color,shade,glow,sheen) {
   return `rgb(${r},${g},${b})`;
 }
 
-function queueBags(queue,part,project,shift,units,glow,perspectiveAmount) {
+function queueBags(queue,part,project,shift,units,glow) {
   for (const tube of part.tubes) {
     const top = project(tube.top,shift);
     const bottom = project(tube.bottom,shift);
     const depth = (top[2]+bottom[2])/2;
-    const radius = tube.radius*units*distance/Math.max(1,distance-depth*perspectiveAmount);
+    const radius = tube.radius*units*distance/Math.max(1,distance-depth);
     if (Math.max(top[0],bottom[0])+radius<0 || Math.min(top[0],bottom[0])-radius>width ||
         Math.max(top[1],bottom[1])+radius<0 || Math.min(top[1],bottom[1])-radius>height) continue;
     const dx = bottom[0]-top[0], dy = bottom[1]-top[1];
@@ -714,8 +623,8 @@ function drawLine(a,b) {
   context.stroke();
 }
 
-function paintFloor(project) {
-  const center = project([0,0,0]);
+function paintFloor(project,floor) {
+  const center = project([0,floor,0]);
   const extent = Math.min(width*.49,height*.48)*camera.zoom;
   const glow = context.createRadialGradient(center[0],center[1]-6,0,center[0],center[1]-6,extent);
   glow.addColorStop(0,"#4d75834b");
@@ -725,8 +634,8 @@ function paintFloor(project) {
   context.lineWidth = .75;
   for (let i=-6;i<=6;i++) {
     context.strokeStyle = i === 0 ? "#60998d66" : "#7097aa38";
-    drawLine(project([i,-.035,-4]),project([i,-.035,4]));
-    drawLine(project([-6,-.035,i*.67]),project([6,-.035,i*.67]));
+    drawLine(project([i,floor-.035,-4]),project([i,floor-.035,4]));
+    drawLine(project([-6,floor-.035,i*.67]),project([6,floor-.035,i*.67]));
   }
   const shadow = context.createRadialGradient(0,0,0,0,0,1);
   shadow.addColorStop(0,"#030a13e0");
@@ -741,7 +650,7 @@ function paintFloor(project) {
   const halfLength = currentSpec.dimensions[1]/2000;
   for (const x of [-halfLength,0,halfLength]) {
     for (const z of [-1.25,1.25]) {
-      const anchor = project([x,.01,z]);
+      const anchor = project([x,floor+.01,z]);
       const size = extent*.12;
       const contact = context.createRadialGradient(anchor[0],anchor[1],0,anchor[0],anchor[1],size);
       contact.addColorStop(0,"#060f1bb0");
@@ -767,7 +676,7 @@ function paintDetailFloor(project,bounds) {
   context.restore();
 }
 
-function paintLabels(project,layout,spreadAmount) {
+function paintLabels(project) {
   for (const detail of Object.values(componentLabels).flat()) detail.element.hidden=true;
   if (operation.enabled) return;
   if (isolated) {
@@ -808,28 +717,13 @@ function paintLabels(project,layout,spreadAmount) {
     return;
   }
   for (const label of labelFilterSample) label.element.hidden = true;
-  if (!showLabels || (spreadAmount>0 && spreadAmount<1)) {
+  if (!showLabels) {
     for(const part of parts)part.label.hidden=true;
     return;
   }
   const entries = visibleLabels(project);
   const displayed = new Set(entries.map(({part}) => part));
   for (const part of parts) part.label.hidden = !displayed.has(part);
-  if (layout) {
-    for (const {part} of entries) {
-      const slot = layout.slots.get(part);
-      const x = width*.5+slot.x*camera.zoom;
-      const y = layout.centerY+slot.labelY*camera.zoom;
-      if (x<22 || x>width-22 || y<64 || y>height-87) {
-        part.label.hidden=true;
-        continue;
-      }
-      part.label.style.setProperty("--slot-width",`${Math.min(slot.labelWidth,2*Math.min(x,width-x)-4)}px`);
-      part.label.classList.toggle("active",part===selected);
-      positionLabel(part.label,x,y);
-    }
-    return;
-  }
   entries.sort((a,b) => a.anchor[0] - b.anchor[0]);
   const partition=Math.ceil(entries.length/2);
   paintLabelColumn(entries.slice(0,partition),false);
@@ -1008,12 +902,11 @@ function updateDetails() {
   $("#focus-part").setAttribute("aria-pressed",String(Boolean(isolated)));
   $("#part-action").textContent = selected.goal ? "复位此部件" : "拆解此部件";
   $("#part-action").setAttribute("aria-pressed",String(Boolean(selected.goal)));
-  const expanded = isFullyExpanded();
+  const expanded = parts.every((part) => part.goal === 1);
   $("#explode").setAttribute("aria-pressed",String(expanded));
   $("#explode span").textContent = expanded ? "收拢整机" : "展开整机";
   $("#stage").classList.toggle("is-inspecting",Boolean(isolated));
   $("#stage").classList.toggle("is-exploded",expanded && !isolated);
-  if (expanded && !isolated) camera.zoom=Math.max(1,camera.zoom);
   $("#envelope-caption").hidden = expanded || operation.enabled;
   $("#view-mode").textContent = operation.enabled ? "工作原理" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
   $("#focus-caption").hidden = !isolated;
@@ -1054,7 +947,7 @@ function resetView() {
 }
 
 function zoom(factor) {
-  camera.zoom = clamp(camera.zoom*factor,!isolated && isFullyExpanded() ? 1 : .62,2.55);
+  camera.zoom = clamp(camera.zoom*factor,.62,2.55);
   requestDraw();
 }
 
@@ -1104,8 +997,6 @@ canvas.addEventListener("pointerup",(event) => {
     focusPart(hitFaces[i].part);
     return;
   }
-  const near = explodedHitAreas.find(area => Math.abs(cursor[0]-area.x)<area.halfWidth+5 && Math.abs(cursor[1]-area.y)<area.halfHeight+5);
-  if (near) focusPart(near.part);
 });
 for (const type of ["pointercancel","lostpointercapture"]) {
   canvas.addEventListener(type,(event) => pointers.delete(event.pointerId));
@@ -1160,7 +1051,7 @@ $("#return-assembly").onclick = returnAssembly;
 $("#part-action").onclick = toggleSelectedPart;
 $("#sample-view").onclick = () => setFilterView("sample");
 $("#bank-view").onclick = () => setFilterView("bank");
-$("#explode").onclick = () => setAssembly(!isFullyExpanded());
+$("#explode").onclick = () => setAssembly(!parts.every((part) => part.goal));
 $("#assemble").onclick = () => { setAssembly(false); resetView(); };
 $("#zoom-in").onclick = () => zoom(1.17);
 $("#zoom-out").onclick = () => zoom(1/1.17);

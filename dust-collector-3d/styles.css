@@ -116,7 +116,6 @@ canvas:focus-visible { outline-offset: -4px; }
 .model-label:hover { color: #adffec; background: #183f43; }
 .model-label.safety-label { color: #ffe2a3; border-color: #a37842; }
 .model-label.safety-label.active { border-color: #ffd18b; box-shadow: 0 0 14px #ffc27242; }
-.is-exploded .model-label { max-width: var(--slot-width, 11rem); padding: 3px 4px; text-align: center; white-space: normal; overflow-wrap: anywhere; line-height: 1.05; }
 .safety-list-head h3 { color: #f3d4a1; }
 .safety-part-list button { border-color: #544832; color: #f5deb6; }
 .safety-basis { margin-top: 13px; font-size: .82rem; color: #b9cdd6; }
@@ -183,7 +182,7 @@ footer span:first-child { color: #c8d7df; }
   h1 { line-height: 1.25; margin: 9px 0; }
   .exhibit { grid-template-columns: 1fr; }
   .stage { height: clamp(415px, 63vh, 580px); }
-  .stage.is-exploded { height: clamp(525px, 74svh, 650px); }
+  .stage.is-exploded { height: clamp(480px, 69svh, 610px); }
   .stage-head, .stage-bottom { left: 11px; right: 11px; }
   .stage-head { top: 11px; }
   .stage-tools { gap: 4px; }
@@ -197,7 +196,6 @@ footer span:first-child { color: #c8d7df; }
   .filter-views button { min-height: 39px; }
   .interaction-note { left: 11px; }
   .model-label { font-size: .75rem; padding: 5px 6px; }
-  .is-exploded .model-label { font-size: .7rem; }
   .share, .primary, .ghost { padding: 0 9px; }
   .zoom-group button { width: 34px; }
   .part-list button { min-height: 42px; }
@@ -205,6 +203,7 @@ footer span:first-child { color: #c8d7df; }
 @media (max-width: 360px) {
   .primary svg { display: none; }
   .stage-bottom { gap: 4px; }
+  .interaction-note .assembly-hint { display: none; }
 }
 @media (max-width: 560px) {
   .model-options { grid-template-columns: repeat(2,1fr); gap: 6px; }
