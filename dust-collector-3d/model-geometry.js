@@ -4,14 +4,15 @@ function airflowLayout(spec) {
   const [depth,length,height] = spec.dimensions.map(value => value/1000);
   const half = length/2;
   const base = height*.385, tubeSheet = height-.94;
-  const stackSide = spec.power === 45 ? 1 : -1;
+  const stackSide = 1;
   const inletSide = -stackSide;
+  const outletSide = spec.power === 45 ? -1 : 1;
   return {
     depth, length, height, base, tubeSheet,
     inlet:{side:inletSide, atBox:inletSide*(half-.04), flange:inletSide*(half+1.21), mouth:inletSide*(half+2.37), y:base+1.45, z:-.49},
-    stack:{side:stackSide, x:stackSide*(half+.87), top:height+.71, z:.23},
+    stack:{side:stackSide, x:stackSide*(half+1.03), top:height+.71, z:.23},
     cleanDuct:{atBox:stackSide*(half-.04), y:tubeSheet+.25, z:-.89, fanY:.68, fanZ:-.32},
-    outlet:inletSide*(half-.16)
+    outlet:outletSide*(half-.16)
   };
 }
 
@@ -236,11 +237,12 @@ function buildConfiguredModel(spec) {
   // Use the installation axes so the exploded positions stay fixed when the view rotates.
   const bagLength = spec.bagLength/1000;
   const ductShift = inletSide*2.24;
+  const fanShift = spec.power===90 ? 1.80 : 1.20;
   const explodedOffsets = {
     housing:[0,0,-1.25], filters:[0,bagLength+1.28,.65],
     plate:[0,bagLength+4.10,-.45], pulse:[0,bagLength+1.68,1.15],
     hopper:[0,-.91,.58], airlock:[0,-1.52,.90], support:[-3.34,-.24,-3.62], platform:[0,0,2.60],
-    inlet:[ductShift,.77,-.74], fan:[stackSide*1.20,0,.94],
+    inlet:[ductShift,.77,-.74], fan:[stackSide*fanShift,0,.94],
     isolation:[ductShift+inletSide*.18,1.47,-.49], spark:[ductShift+inletSide*.59,1.75,-.72],
     control:[-.83,-.11,1.60], crusher:[2.38,-.04,1.68],
     vent:[.24,-.15,2.52], monitor:[1.50,.19,1.68], ground:[.24,-.09,1.84]

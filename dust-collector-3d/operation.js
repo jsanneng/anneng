@@ -51,7 +51,7 @@ function rebuildFlowTracks() {
     kind:"dust",speed:1.78,points:[[factor*half,plate-1.65,.55],[factor*half*.91,base-.27,.45],
       [factor*half*.94,1.51,.12]]
   }));
-  const grain = {kind:"dust",speed:2.04,points:[[stack.side*(half-.28),1.21,.22],[outlet,1.21,.22],[outlet,.47,.22]]};
+  const grain = {kind:"dust",speed:2.04,points:[[-Math.sign(outlet)*(half-.28),1.21,.22],[outlet,1.21,.22],[outlet,.47,.22]]};
   operation.tracks = [[dirty,separation],[dirty,clean,exhaust],[...pulsePoints,...falling],[...falling,grain]]
     .map(group=>group.map(track=>{
       let total=0;
