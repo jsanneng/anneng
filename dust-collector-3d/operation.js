@@ -30,21 +30,20 @@ function synchronizeOperationView(project) {
 }
 
 function rebuildFlowTracks() {
-  const [,length,height] = currentSpec.dimensions.map(value => value/1000);
-  const side = currentSpec.power===45 ? 1 : -1;
-  const half = length/2, base = height*.385, plate = height-.94;
-  const inletHeight = base+1.45;
-  const exit = side*(half+.87), outlet = -side*(half-.16);
+  const {length,base,tubeSheet:plate,inlet,stack,cleanDuct,outlet} = airflowLayout(currentSpec);
+  const half = length/2;
+  const fanCenter = [stack.x,cleanDuct.fanY,stack.z];
   const dirty = {kind:"dust",speed:2.1,points:[
-    [side*(half+2.38),inletHeight,-.48],[side*(half-.4),inletHeight,-.48],
-    [side*half*.20,inletHeight-.16,-.10],[0,base+.49,.39]
+    [inlet.mouth+inlet.side*.05,inlet.y,inlet.z],[inlet.atBox,inlet.y,inlet.z],
+    [inlet.side*half*.20,inlet.y-.16,-.10],[0,base+.49,.39]
   ]};
   const separation = {kind:"dust",speed:1.65,points:[[0,base+.55,.41],[.19,base-.05,.31],[.29,1.56,.14]]};
   const clean = {kind:"clean",speed:2.65,points:[
-    [0,base+.73,.36],[0,plate+.08,.36],[side*(half-.55),plate+.20,-.18],
-    [exit-side*.40,plate+.20,-1.05],[exit-side*.40,1.28,-.82],[exit,1.02,.23]
+    [0,base+.73,.36],[0,plate+.08,.36],[cleanDuct.atBox,cleanDuct.y,cleanDuct.z],
+    [stack.x,cleanDuct.y,cleanDuct.z],[stack.x,cleanDuct.fanY,cleanDuct.z],
+    [stack.x,cleanDuct.fanY,cleanDuct.fanZ],fanCenter
   ]};
-  const exhaust = {kind:"clean",speed:3.10,points:[[exit,1.02,.23],[exit,height+.65,.23]]};
+  const exhaust = {kind:"clean",speed:3.10,points:[fanCenter,[stack.x,stack.top-.06,stack.z]]};
   const pulsePoints = [-.50,0,.50].map(factor => ({
     kind:"pulse",speed:2.5,points:[[factor*half,plate+.40,1.64],[factor*half,plate+.27,.35],[factor*half,plate-1.77,.35]]
   }));
@@ -52,7 +51,7 @@ function rebuildFlowTracks() {
     kind:"dust",speed:1.78,points:[[factor*half,plate-1.65,.55],[factor*half*.91,base-.27,.45],
       [factor*half*.94,1.51,.12]]
   }));
-  const grain = {kind:"dust",speed:2.04,points:[[side*(half-.28),1.21,.22],[outlet,1.21,.22],[outlet,.47,.22]]};
+  const grain = {kind:"dust",speed:2.04,points:[[stack.side*(half-.28),1.21,.22],[outlet,1.21,.22],[outlet,.47,.22]]};
   operation.tracks = [[dirty,separation],[dirty,clean,exhaust],[...pulsePoints,...falling],[...falling,grain]]
     .map(group=>group.map(track=>{
       let total=0;

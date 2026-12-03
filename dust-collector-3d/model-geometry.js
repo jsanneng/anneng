@@ -1,12 +1,25 @@
 "use strict";
 
-function buildConfiguredModel(spec) {
+function airflowLayout(spec) {
   const [depth,length,height] = spec.dimensions.map(value => value/1000);
-  const front = depth/2, side = length/2;
+  const half = length/2;
   const base = height*.385, tubeSheet = height-.94;
+  const stackSide = spec.power === 45 ? 1 : -1;
+  const inletSide = -stackSide;
+  return {
+    depth, length, height, base, tubeSheet,
+    inlet:{side:inletSide, atBox:inletSide*(half-.04), flange:inletSide*(half+1.21), mouth:inletSide*(half+2.37), y:base+1.45, z:-.49},
+    stack:{side:stackSide, x:stackSide*(half+.87), top:height+.71, z:.23},
+    cleanDuct:{atBox:stackSide*(half-.04), y:tubeSheet+.25, z:-.89, fanY:.68, fanZ:-.32},
+    outlet:inletSide*(half-.16)
+  };
+}
+
+function buildConfiguredModel(spec) {
+  const {depth,length,height,base,tubeSheet,inlet,stack,cleanDuct,outlet} = airflowLayout(spec);
+  const front = depth/2, side = length/2;
   const discharge = 1.41;
   const rail = height-.06;
-  const stackSide = spec.power === 45 ? 1 : -1;
   const ribCount = spec.power === 45 ? 13 : spec.power === 55 ? 14 : spec.power === 75 ? 16 : 18;
   const compartmentCount = spec.power <= 55 ? 2 : 3;
 
@@ -89,7 +102,6 @@ function buildConfiguredModel(spec) {
     const x = -side+bay*(i+.5);
     for (const dx of [-.24,.24]) bolt("airlock",x+dx,1.422,.155,[0,1,0]);
   }
-  const outlet = -stackSide*(side-.16);
   box("airlock",outlet,.99,0,.49,.22,.54,"teal");
   cylinder("airlock",[outlet-.265,.79,0],[outlet+.28,.79,0],.19,"teal",20);
   box("airlock",outlet,.578,0,.46,.09,.46,"rim");
@@ -142,41 +154,44 @@ function buildConfiguredModel(spec) {
     cylinder("platform",[x,2.23,z],[x,walkwayHeight,z],.019,"red",8);
   }
 
-  const ductHeight = base+1.45;
-  const inletEnd = stackSide*(side+1.21);
-  const inletStart = stackSide*(side-.04);
+  const {side:inletSide,atBox:inletStart,flange:inletEnd,mouth:protectionInlet,y:ductHeight,z:ductZ} = inlet;
   const ductDiameter = spec.power === 45 ? .70 : .80;
-  const protectionInlet = stackSide*(side+2.37);
-  const exhaust = stackSide*(side+.87);
-  cylinder("inlet",[inletStart,ductHeight,-.49],[inletEnd,ductHeight,-.49],ductDiameter*.54,"pipe",26);
-  for (const x of [inletStart,inletEnd]) cylinder("inlet",[x-.026,ductHeight,-.49],[x+.026,ductHeight,-.49],
+  cylinder("inlet",[inletStart,ductHeight,ductZ],[inletEnd,ductHeight,ductZ],ductDiameter*.54,"pipe",26);
+  for (const x of [inletStart,inletEnd]) cylinder("inlet",[x-.026,ductHeight,ductZ],[x+.026,ductHeight,ductZ],
     ductDiameter*.59,"brushed",26);
   for (let i=0;i<8;i++) {
     const angle=i*Math.PI/4;
     const radius=ductDiameter*.562;
-    bolt("inlet",inletEnd+stackSide*.026,ductHeight+Math.cos(angle)*radius,-.49+Math.sin(angle)*radius,[stackSide,0,0]);
+    bolt("inlet",inletEnd+inletSide*.026,ductHeight+Math.cos(angle)*radius,ductZ+Math.sin(angle)*radius,[inletSide,0,0]);
   }
-  cylinder("inlet",[inletEnd+stackSide*.007,ductHeight,-.49],[inletEnd+stackSide*.016,ductHeight,-.49],
+  cylinder("inlet",[inletEnd+inletSide*.007,ductHeight,ductZ],[inletEnd+inletSide*.016,ductHeight,ductZ],
     ductDiameter*.46,"dark",24);
-  cylinder("inlet",[inletEnd,ductHeight,-.49],[protectionInlet,ductHeight,-.49],ductDiameter*.54,"pipe",24);
-  cylinder("inlet",[protectionInlet,ductHeight,-.49],[protectionInlet+stackSide*.05,ductHeight,-.49],
+  cylinder("inlet",[inletEnd,ductHeight,ductZ],[protectionInlet,ductHeight,ductZ],ductDiameter*.54,"pipe",24);
+  cylinder("inlet",[protectionInlet,ductHeight,ductZ],[protectionInlet+inletSide*.05,ductHeight,ductZ],
     ductDiameter*.58,"brushed",24);
-  const stackTop = height+.71;
+  const {side:stackSide,x:exhaust,top:stackTop,z:stackZ} = stack;
+  const {atBox:cleanStart,y:cleanY,z:cleanZ,fanY,fanZ} = cleanDuct;
+  const ductWidth = ductDiameter*.68;
+  box("fan",(cleanStart+exhaust)*.5,cleanY,cleanZ,Math.abs(exhaust-cleanStart)+ductWidth*.5,.42,ductWidth,"pipe");
+  box("fan",exhaust,(fanY+cleanY)*.5,cleanZ,ductWidth,cleanY-fanY+.42,ductWidth,"sheet");
+  box("fan",cleanStart+stackSide*.07,cleanY,cleanZ,.065,.52,ductWidth+.10,"rim");
+  for (const y of [fanY+.56,cleanY-.55]) box("fan",exhaust,y,cleanZ,ductWidth+.07,.059,ductWidth+.07,"rim");
+  cylinder("fan",[exhaust,fanY,cleanZ],[exhaust,fanY,fanZ+.01],ductWidth*.46,"brushed",22);
   const motorSize = spec.power === 90 ? .29 : .24;
-  cylinder("fan",[exhaust,1.12,.23],[exhaust,stackTop-.15,.23],ductDiameter/2,"pipe",26);
+  cylinder("fan",[exhaust,1.12,stackZ],[exhaust,stackTop-.15,stackZ],ductDiameter/2,"pipe",26);
   for (let y=1.67;y<stackTop-.32;y+=1.31) {
-    cylinder("fan",[exhaust,y-.021,.23],[exhaust,y+.021,.23],ductDiameter*.532,"rim",24);
+    cylinder("fan",[exhaust,y-.021,stackZ],[exhaust,y+.021,stackZ],ductDiameter*.532,"rim",24);
   }
   for (const dx of [-.15,.15]) for (const dz of [-.13,.13]) {
-    cylinder("fan",[exhaust+dx,stackTop-.20,.23+dz],[exhaust+dx,stackTop,.23+dz],.019,"cap",8);
+    cylinder("fan",[exhaust+dx,stackTop-.20,stackZ+dz],[exhaust+dx,stackTop,stackZ+dz],.019,"cap",8);
   }
-  cylinder("fan",[exhaust,stackTop-.027,.23],[exhaust,stackTop+.061,.23],ductDiameter*.57,"cap",26,.068);
+  cylinder("fan",[exhaust,stackTop-.027,stackZ],[exhaust,stackTop+.061,stackZ],ductDiameter*.57,"cap",26,.068);
   box("fan",exhaust,.090,.28,1.55,.157,1.20,"iron");
   for (const dx of [-.64,.64]) for (const z of [-.19,.75]) {
     box("fan",exhaust+dx,.182,z,.145,.051,.16,"rim");
     bolt("fan",exhaust+dx,.208,z,[0,1,0]);
   }
-  cylinder("fan",[exhaust,.68,-.32],[exhaust,.68,.44],.51,"iron",29);
+  cylinder("fan",[exhaust,fanY,fanZ],[exhaust,fanY,.44],.51,"iron",29);
   cylinder("fan",[exhaust,.68,.43],[exhaust,.68,.482],.534,"brushed",29);
   for(let i=0;i<12;i++){
     const angle=i*Math.PI/6;
@@ -211,31 +226,32 @@ function buildConfiguredModel(spec) {
   const anchorPoints = {
     housing:[side*.69,base+2.62,front], filters:[.10,tubeSheet-1.43,front-.23],
     plate:[side*.49,tubeSheet+.51,.7], pulse:[side*.54,airCenter+.25,front+.18],
-    inlet:[inletEnd,ductHeight,-.49], hopper:[side*.56,base-.83,front*.55],
-    airlock:[outlet,.89,.21], fan:[exhaust,stackTop*.54,.23], control:[controlX,.99,controlZ+.15],
+    inlet:[inletEnd,ductHeight,ductZ], hopper:[side*.56,base-.83,front*.55],
+    airlock:[outlet,.89,.21], fan:[exhaust,stackTop*.54,stackZ], control:[controlX,.99,controlZ+.15],
     support:[-side+.10,base*.53,front-.14], platform:[-side*.42,walkwayHeight+.23,railFront]
   };
   for (const [id,point] of Object.entries(anchorPoints)) byId.get(id).anchor = point;
-  buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,base,tubeSheet});
+  buildSafetyIllustration({side,front,inlet,ductDiameter,base,tubeSheet});
 
   // Use the installation axes so the exploded positions stay fixed when the view rotates.
   const bagLength = spec.bagLength/1000;
-  const ductShift = stackSide*(spec.power===45 ? 4.88 : 3.62);
+  const ductShift = inletSide*2.24;
   const explodedOffsets = {
     housing:[0,0,-1.25], filters:[0,bagLength+1.28,.65],
     plate:[0,bagLength+4.10,-.45], pulse:[0,bagLength+1.68,1.15],
     hopper:[0,-.91,.58], airlock:[0,-1.52,.90], support:[-3.34,-.24,-3.62], platform:[0,0,2.60],
     inlet:[ductShift,.77,-.74], fan:[stackSide*1.20,0,.94],
-    isolation:[ductShift+stackSide*.18,1.47,-.49], spark:[ductShift+stackSide*.59,1.75,-.72],
+    isolation:[ductShift+inletSide*.18,1.47,-.49], spark:[ductShift+inletSide*.59,1.75,-.72],
     control:[-.83,-.11,1.60], crusher:[2.38,-.04,1.68],
     vent:[.24,-.15,2.52], monitor:[1.50,.19,1.68], ground:[.24,-.09,1.84]
   };
   for (const [id,offset] of Object.entries(explodedOffsets)) byId.get(id).offset = offset;
 }
 
-function buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,base,tubeSheet}) {
+function buildSafetyIllustration({side,front,inlet,ductDiameter,base,tubeSheet}) {
   // These shapes illustrate functions, without specifying installation dimensions or settings.
-  const valveX=stackSide*(side+.63), sparkX=stackSide*(side+1.83), pipeZ=-.49;
+  const {side:inletSide,atBox,y:ductHeight,z:pipeZ} = inlet;
+  const valveX=atBox+inletSide*.67, sparkX=atBox+inletSide*1.87;
   const valveRadius=ductDiameter*.70;
   cylinder("isolation",[valveX-.25,ductHeight,pipeZ],[valveX+.25,ductHeight,pipeZ],valveRadius,"orange",24);
   for(const dx of [-.265,.265]){
@@ -258,7 +274,7 @@ function buildSafetyIllustration({side,front,stackSide,ductHeight,ductDiameter,b
     box("spark",sparkX+dx,sensorY+.06,pipeZ+.098,.13,.14,.16,"dark");
     cylinder("spark",[sparkX+dx,sensorY+.075,pipeZ+.16],[sparkX+dx,sensorY+.075,pipeZ+.213],.047,"warning",12);
   }
-  const sprayX=sparkX-stackSide*.38;
+  const sprayX=sparkX-inletSide*.38;
   cylinder("spark",[sprayX,sensorY-.04,pipeZ],[sprayX,sensorY+.29,pipeZ],.042,"brushed",12);
   cylinder("spark",[sprayX,sensorY+.27,pipeZ],[sprayX,sensorY+.27,pipeZ+.42],.034,"motor",12);
   box("spark",sprayX,sensorY+.27,pipeZ+.28,.14,.13,.14,"teal");
