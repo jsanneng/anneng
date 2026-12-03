@@ -101,8 +101,8 @@ for (const part of allParts) {
   part.label.type = "button";
   part.label.className = "model-label";
   part.label.textContent = part.name;
-  part.label.setAttribute("aria-label",part.name);
   part.label.classList.toggle("safety-label",Boolean(part.safety));
+  part.label.hidden = true;
   part.label.tabIndex = -1;
   part.label.onclick = () => focusPart(part);
   labels.append(part.label);
@@ -111,14 +111,6 @@ for (const part of allParts) {
   part.button.textContent = part.name;
   part.button.onclick = () => focusPart(part);
   $(part.safety?"#safety-part-list":"#part-list").append(part.button);
-  part.key=document.createElement("button");
-  part.key.type="button";
-  part.key.classList.toggle("safety-label",Boolean(part.safety));
-  part.keyNumber=document.createElement("span");
-  part.keyNumber.setAttribute("aria-hidden","true");
-  part.key.append(part.keyNumber,document.createTextNode(part.name));
-  part.key.onclick=()=>focusPart(part);
-  $("#model-label-items").append(part.key);
 }
 
 function face(id, points, material, center, line = .20) {
@@ -214,13 +206,13 @@ let filterView = "sample";
 let savedAssemblyCamera = null;
 let focusAmount = 1;
 let showLabels = true;
-let compactLabels = false;
 let width = 0;
 let height = 0;
 let pixelRatio = 1;
 let scheduled = false;
 let lastFrame = 0;
 let hitFaces = [];
+let labelCells = new Uint8Array(0);
 let frameOrigin;
 let frameFit;
 let noticeTimer;
@@ -314,11 +306,6 @@ function activateModel(spec) {
     part.progress = part.goal = 0;
     part.label.hidden = true;
     part.button.hidden = !parts.includes(part);
-    part.key.hidden = part.button.hidden;
-  }
-  for (const [index,part] of parts.entries()) {
-    part.keyNumber.textContent=String(index+1);
-    part.number=String(index+1);
   }
   byId.get("filters").tubes = [];
   buildConfiguredModel(spec);
@@ -371,8 +358,6 @@ function resize() {
   const bounds = canvas.getBoundingClientRect();
   width = bounds.width;
   height = bounds.height;
-  compactLabels = width<725;
-  updateLabelKey();
   pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
@@ -395,7 +380,7 @@ function assemblyView(right,up) {
   const local = corners.map((point) => subtract(point,limits));
   const spanX = Math.max(...local.map((point) => Math.abs(dot(point,right))));
   const spanY = Math.max(...local.map((point) => Math.abs(dot(point,up))));
-  return {center:limits,fit:Math.min(width*(compactLabels?.408:.369)/spanX,height*(width<510?.340:.385)/spanY)};
+  return {center:limits,fit:Math.min(width*(width<725?.408:.369)/spanX,height*(width<510?.340:.385)/spanY)};
 }
 
 function draw(time) {
@@ -733,11 +718,71 @@ function paintLabels(project) {
     for(const part of parts)part.label.hidden=true;
     return;
   }
-  const entries=parts.map(part=>({part,anchor:project(part.anchor,part.shift)}))
-    .sort((a,b)=>a.anchor[0]-b.anchor[0]);
+  const entries = visibleLabels(project);
+  const displayed = new Set(entries.map(({part}) => part));
+  for (const part of parts) part.label.hidden = !displayed.has(part);
+  entries.sort((a,b) => a.anchor[0] - b.anchor[0]);
   const partition=Math.ceil(entries.length/2);
   paintLabelColumn(entries.slice(0,partition),false);
   paintLabelColumn(entries.slice(partition),true);
+}
+
+function visibleLabels(project) {
+  // Sample the painted surfaces front to back so labels cannot point through the housing.
+  const step = Math.max(5, Math.min(width,height)/72);
+  const columns = Math.floor(width/step);
+  const rows = Math.floor(height/step);
+  if (labelCells.length !== columns*rows) labelCells = new Uint8Array(columns*rows);
+  else labelCells.fill(0);
+  const candidates = new Map(parts.map(part => [part,{
+    part, preferred:project(part.anchor,part.shift), anchor:null, distance:Infinity, count:0
+  }]));
+  for (let i=hitFaces.length-1; i>=0; i--) {
+    const {screen,part,depth} = hitFaces[i];
+    const candidate = candidates.get(part);
+    let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
+    for (const point of screen) {
+      minX=Math.min(minX,point[0]);
+      minY=Math.min(minY,point[1]);
+      maxX=Math.max(maxX,point[0]);
+      maxY=Math.max(maxY,point[1]);
+    }
+    const firstColumn=Math.max(0,Math.ceil(minX/step-.5));
+    const lastColumn=Math.min(columns-1,Math.floor(maxX/step-.5));
+    const firstRow=Math.max(0,Math.ceil(minY/step-.5));
+    const lastRow=Math.min(rows-1,Math.floor(maxY/step-.5));
+    for (let row=firstRow; row<=lastRow; row++) {
+      for (let column=firstColumn; column<=lastColumn; column++) {
+        const cell=row*columns+column;
+        if (labelCells[cell]) continue;
+        const point=[(column+.5)*step,(row+.5)*step];
+        if (!contains(point,screen)) continue;
+        labelCells[cell]=1;
+        const [x,y] = point;
+        if (x<10 || x>width-10 || y<77 || y>height-83) continue;
+        candidate.count++;
+        const [px,py] = candidate.preferred;
+        const distance = (x-px)**2 + (y-py)**2;
+        if (distance < candidate.distance) {
+          candidate.anchor=point;
+          candidate.distance=distance;
+          candidate.depth=depth;
+        }
+      }
+    }
+  }
+  const score = ({part,anchor,depth,distance,count}) => {
+    const position = Math.abs(anchor[0]-width*.5)/width;
+    const separation = Math.min(.8, Math.sqrt(distance)/width*3);
+    const size = Math.max(.45,part.bounds.radius);
+    const coverage = Math.log1p(count/(size*size));
+    return coverage*.48 + depth*.35 - position*.6 - separation
+      + (part.safety ? .42 : 0) + (part.label.hidden ? 0 : .15);
+  };
+  return [...candidates.values()].filter(candidate => candidate.anchor)
+    .map(candidate => ({...candidate,score:score(candidate)}))
+    .sort((a,b) => b.score-a.score)
+    .slice(0,width<510 ? 3 : 5);
 }
 
 function paintLabelColumn(entries,onRight) {
@@ -746,18 +791,13 @@ function paintLabelColumn(entries,onRight) {
   entries.sort((a,b)=>a.anchor[1]-b.anchor[1]);
   let previous=top-interval;
   for(const [index,{part,anchor}] of entries.entries()){
-    const display=compactLabels?part.number:part.name;
-    if(part.label.textContent!==display)part.label.textContent=display;
-    part.label.hidden=false;
-    part.label.classList.toggle("numbered-label",compactLabels);
     part.label.classList.toggle("active",part===selected);
-    const labelHalf=compactLabels?14:Math.max(29,part.name.length*6.45+12);
+    const labelHalf=Math.max(29,part.name.length*6.45+9);
     const x=onRight?width-labelHalf-9:labelHalf+9;
     const y=clamp(anchor[1],previous+interval,bottom-(entries.length-index-1)*interval);
     previous=y;
     positionLabel(part.label,x,y);
     const [ax,ay]=anchor;
-    if(ax<0||ax>width||ay<43||ay>height-80)continue;
     const lineEnd=x+(onRight?-1:1)*Math.max(0,labelHalf-4);
     context.strokeStyle=part.safety?"#e2af66ab":part===selected?"#7ae8cb":"#a0bbc987";
     context.lineWidth=1;
@@ -767,10 +807,6 @@ function paintLabelColumn(entries,onRight) {
     context.arc(ax,ay,2.3,0,Math.PI*2);
     context.fill();
   }
-}
-
-function updateLabelKey() {
-  $("#model-label-key").hidden=!compactLabels||!showLabels||Boolean(isolated)||operation.enabled;
 }
 
 function positionLabel(element,x,y) {
@@ -878,7 +914,6 @@ function updateDetails() {
   $("#bank-view").setAttribute("aria-pressed",String(filterView === "bank"));
   $("#interaction-note").classList.toggle("is-inspecting",Boolean(isolated));
   $("#stage").classList.toggle("is-operating",operation.enabled);
-  updateLabelKey();
   updateInspectionControls();
 }
 
@@ -999,7 +1034,6 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 $("#labels-toggle").onclick = () => {
   showLabels = !showLabels;
   $("#labels-toggle").setAttribute("aria-pressed",String(showLabels));
-  updateLabelKey();
   requestDraw();
 };
 $("#focus-part").onclick = () => {

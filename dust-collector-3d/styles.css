@@ -116,13 +116,6 @@ canvas:focus-visible { outline-offset: -4px; }
 .model-label:hover { color: #adffec; background: #183f43; }
 .model-label.safety-label { color: #ffe2a3; border-color: #a37842; }
 .model-label.safety-label.active { border-color: #ffd18b; box-shadow: 0 0 14px #ffc27242; }
-.model-label.numbered-label { min-width: 25px; min-height: 25px; padding: 3px; border-radius: 50%; text-align: center; font-size: .75rem; }
-.model-label-key { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 12px; margin-top: 9px; }
-.model-label-key h2 { font-size: .96rem; margin-bottom: 8px; }
-#model-label-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 7px; }
-#model-label-items button { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 34px; text-align: left; padding: 4px 5px; color: #d7e5ea; border: 1px solid #304852; background: #172b36; border-radius: 5px; font-size: .8rem; }
-#model-label-items button span { min-width: 21px; text-align: center; color: var(--accent); }
-#model-label-items button.safety-label span { color: #ffcf88; }
 .safety-list-head h3 { color: #f3d4a1; }
 .safety-part-list button { border-color: #544832; color: #f5deb6; }
 .safety-basis { margin-top: 13px; font-size: .82rem; color: #b9cdd6; }
