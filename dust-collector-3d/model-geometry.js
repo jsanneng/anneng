@@ -34,11 +34,16 @@ function buildConfiguredModel(spec) {
       const x = -side+(i+.5)*length/visiblePanels;
       const y = base+1.20;
       const panelHeight = spec.power <= 55 ? .64 : .34;
-      box("housing",x,y,z,.32,panelHeight,.104,"brushed");
-      box("housing",x,y-panelHeight*.28,z+section*.041,.26,.045,.016,"creamEdge");
-      for (const dx of [-.125,.125]) {
-        bolt("housing",x+dx,y+panelHeight*.35,z+section*.046,[0,0,section]);
+      box("housing",x,y,z-section*.019,.37,panelHeight+.045,.081,"seal");
+      box("housing",x,y,z,.327,panelHeight,.104,"brushed");
+      box("housing",x,y,z+section*.048,.282,panelHeight-.055,.022,"sheet");
+      for (const dy of [-panelHeight*.29,panelHeight*.29]) {
+        box("housing",x-.155,y+dy,z+section*.052,.075,.049,.035,"rim");
+        bolt("housing",x+.130,y+dy,z+section*.052,[0,0,section]);
       }
+      const pull = z+section*.093;
+      box("housing",x+.069,y,pull,.033,panelHeight*.35,.027,"dark");
+      for (const dy of [-panelHeight*.14,panelHeight*.14]) box("housing",x+.069,y+dy,(pull+z)*.50,.036,.044,.085,"iron");
     }
   }
 
@@ -108,6 +113,11 @@ function buildConfiguredModel(spec) {
   const walkwayHeight = height-.62;
   const railFront = front+.61;
   box("platform",0,walkwayHeight,front+.30,length+.08,.117,.65,"orange");
+  box("platform",0,walkwayHeight+.072,railFront,length+.07,.092,.053,"orangeEdge");
+  for (let i=0;i<compartmentCount;i++) {
+    const x = -side+(i+.5)*bay;
+    box("platform",x,walkwayHeight-.093,front+.26,.115,.092,.55,"orangeEdge");
+  }
   for (const y of [walkwayHeight+.23,rail]) {
     box("platform",0,y,railFront,length+.13,.038,.057,"orange");
     for (const x of [-side,side]) box("platform",x,y,front+.311,.042,.038,.63,"orange");
@@ -162,6 +172,10 @@ function buildConfiguredModel(spec) {
   }
   cylinder("fan",[exhaust,stackTop-.027,.23],[exhaust,stackTop+.061,.23],ductDiameter*.57,"cap",26,.068);
   box("fan",exhaust,.090,.28,1.55,.157,1.20,"iron");
+  for (const dx of [-.64,.64]) for (const z of [-.19,.75]) {
+    box("fan",exhaust+dx,.182,z,.145,.051,.16,"rim");
+    bolt("fan",exhaust+dx,.208,z,[0,1,0]);
+  }
   cylinder("fan",[exhaust,.68,-.32],[exhaust,.68,.44],.51,"iron",29);
   cylinder("fan",[exhaust,.68,.43],[exhaust,.68,.482],.534,"brushed",29);
   for(let i=0;i<12;i++){
@@ -171,6 +185,7 @@ function buildConfiguredModel(spec) {
   cylinder("fan",[exhaust,.68,.46],[exhaust,.68,1.00],motorSize,"motor",22);
   for (let i=0;i<9;i++) cylinder("fan",[exhaust,.68,.522+i*.046],[exhaust,.68,.540+i*.046],motorSize+.021,"iron",20);
   box("fan",exhaust,.76+motorSize,.67,.31,.11,.27,"motor");
+  box("fan",exhaust,.824+motorSize,.67,.322,.024,.283,"brushed");
   for(const x of [exhaust-.21,exhaust+.21]) box("fan",x,.18,.73,.12,.067,.38,"rim");
   box("fan",exhaust+stackSide*.41,.49,.64,.21,.78,.19,"orangeEdge");
 

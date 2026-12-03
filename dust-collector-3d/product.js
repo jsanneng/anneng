@@ -107,12 +107,12 @@ for (const part of allParts) {
   part.label.classList.toggle("safety-label",Boolean(part.safety));
   part.label.hidden = true;
   part.label.tabIndex = -1;
-  part.label.onclick = () => focusPart(part);
+  part.label.onclick = () => togglePart(part);
   labels.append(part.label);
   part.button = document.createElement("button");
   part.button.type = "button";
   part.button.textContent = part.name;
-  part.button.onclick = () => focusPart(part);
+  part.button.onclick = () => togglePart(part,true);
   $(part.safety?"#safety-part-list":"#part-list").append(part.button);
 }
 
@@ -496,8 +496,10 @@ function draw(time) {
     const sheen = Math.max(0,dot(normal,highlightDirection)) ** (woven ? 9 : 21) * (woven ? .08 : .24);
     const shade = materialShade*(1-glow*.19);
     polygon(screen);
+    const outerPanel = part.id==="housing" && material==="cream" && Math.abs(normal[1])<.1 && !operation.enabled;
+    const shaded = outerPanel || (isolated && shadedMaterials.has(material));
     let yTop = 0, yBottom = 0;
-    if (isolated && shadedMaterials.has(material)) {
+    if (shaded) {
       yTop = Infinity;
       yBottom = -Infinity;
       for (const [,y] of screen) {
@@ -505,11 +507,11 @@ function draw(time) {
         yBottom = Math.max(yBottom,y);
       }
     }
-    if (isolated && shadedMaterials.has(material) && yBottom-yTop>34 && (item.line>.15 || woven || material==="pipe")) {
+    if (shaded && yBottom-yTop>34 && (item.line>.15 || woven || material==="pipe")) {
       const gradient = context.createLinearGradient(0,yTop,0,yBottom);
       gradient.addColorStop(0,surfaceColor(color,shade*1.05,glow,sheen));
       gradient.addColorStop(.42,surfaceColor(color,shade,glow,sheen));
-      gradient.addColorStop(1,surfaceColor(color,shade*.85,glow,sheen));
+      gradient.addColorStop(1,surfaceColor(color,shade*(outerPanel ? .91 : .85),glow,sheen));
       context.fillStyle = gradient;
     } else context.fillStyle = surfaceColor(color,shade,glow,sheen);
     context.fill();
@@ -880,13 +882,15 @@ function returnAssembly() {
   requestDraw();
 }
 
-function toggleSelectedPart() {
+function togglePart(part,reveal = false) {
   stopOperation();
   returnAssembly();
-  selected.goal = selected.goal ? 0 : 1;
+  selected = part;
+  part.goal = part.goal ? 0 : 1;
+  switchTab("tab-parts");
   updateDetails();
-  revealStage();
-  announce(selected.name + (selected.goal ? "已展开" : "已复位"));
+  if (reveal) revealStage();
+  announce(part.name + (part.goal ? "已展开" : "已复位"));
   requestDraw();
 }
 
@@ -903,18 +907,23 @@ function updateDetails() {
   $("#part-title").textContent = selected.name;
   $("#part-description").textContent = selected.description;
   renderRows($("#part-params"),selected.params);
-  for (const part of parts) part.button.setAttribute("aria-current",String(part === selected));
+  for (const part of parts) {
+    part.button.setAttribute("aria-current",String(part === selected));
+    part.button.setAttribute("aria-pressed",String(Boolean(part.goal)));
+    part.label.setAttribute("aria-pressed",String(Boolean(part.goal)));
+  }
   $("#focus-part").textContent = isolated ? "返回整机" : "单独放大";
   $("#focus-part").setAttribute("aria-pressed",String(Boolean(isolated)));
   $("#part-action").textContent = selected.goal ? "复位此部件" : "拆解此部件";
   $("#part-action").setAttribute("aria-pressed",String(Boolean(selected.goal)));
   const expanded = parts.every((part) => part.goal === 1);
+  const hasExplodedPart = parts.some((part) => part.goal === 1);
   $("#explode").setAttribute("aria-pressed",String(expanded));
   $("#explode span").textContent = expanded ? "收拢整机" : "展开整机";
   $("#stage").classList.toggle("is-inspecting",Boolean(isolated));
   $("#stage").classList.toggle("is-exploded",expanded && !isolated);
   $("#envelope-caption").hidden = expanded || operation.enabled;
-  $("#view-mode").textContent = operation.enabled ? "工作原理" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
+  $("#view-mode").textContent = operation.enabled ? "工作原理" : isolated ? "独立查看" : expanded ? "整机拆解视图" : hasExplodedPart ? "局部拆解视图" : "整机视图";
   $("#focus-caption").hidden = !isolated;
   $("#focus-title").textContent = isolated?.name ?? "";
   $("#explode").hidden = $("#assemble").hidden = Boolean(isolated) || operation.enabled;
@@ -1000,7 +1009,7 @@ canvas.addEventListener("pointerup",(event) => {
   const cursor = [event.clientX-bounds.left,event.clientY-bounds.top];
   for (let i=hitFaces.length-1;i>=0;i--) {
     if (!contains(cursor,hitFaces[i].screen)) continue;
-    focusPart(hitFaces[i].part);
+    togglePart(hitFaces[i].part);
     return;
   }
 });
@@ -1054,7 +1063,7 @@ $("#focus-part").onclick = () => {
   } else focusPart(selected);
 };
 $("#return-assembly").onclick = returnAssembly;
-$("#part-action").onclick = toggleSelectedPart;
+$("#part-action").onclick = () => togglePart(selected,true);
 $("#sample-view").onclick = () => setFilterView("sample");
 $("#bank-view").onclick = () => setFilterView("bank");
 $("#explode").onclick = () => setAssembly(!parts.every((part) => part.goal));

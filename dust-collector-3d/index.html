@@ -9,9 +9,9 @@
   <link rel="icon" href="brand.jpg">
   <link rel="stylesheet" href="styles.css?v=10">
   <script src="specifications.js?v=4" defer></script>
-  <script src="model-geometry.js?v=11" defer></script>
+  <script src="model-geometry.js?v=12" defer></script>
   <script src="operation.js?v=7" defer></script>
-  <script src="product.js?v=11" defer></script>
+  <script src="product.js?v=12" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -84,7 +84,7 @@
             <button id="reset-view" type="button" title="复位视角" aria-label="复位视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></svg></button>
           </div>
         </div>
-        <div class="interaction-note" id="interaction-note">拖动旋转 <span>·</span> 滚轮或双指缩放 <span class="assembly-hint">·</span> <span class="assembly-hint hint-text">点击部件查看特写</span></div>
+        <div class="interaction-note" id="interaction-note">拖动旋转 <span>·</span> 滚轮或双指缩放 <span class="assembly-hint">·</span> <span class="assembly-hint hint-text">点击部件拆解或复位</span></div>
         <noscript>请启用 JavaScript 以查看可交互的 3D 模型。</noscript>
       </section>
       </div>
@@ -143,13 +143,13 @@
         <div class="pane" id="pane-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
           <h2>如何查看模型</h2>
           <dl class="guide-list">
-            <div><dt>旋转视角</dt><dd>在模型上拖动鼠标，或单指滑动。名称会随视角切换，点击标注可放大部件。</dd></div>
+            <div><dt>旋转视角</dt><dd>在模型上拖动鼠标，或单指滑动。部件标注会随视角切换。</dd></div>
             <div><dt>看清细节</dt><dd>滚动鼠标滚轮、双指捏合，或使用右下角的缩放按钮。</dd></div>
-            <div><dt>单独查看部件</dt><dd>点击模型、标签或部件列表，放大并旋转查看单件。滤袋特写可在单条滤袋与袋笼、整组滤袋之间切换。</dd></div>
+            <div><dt>单独查看部件</dt><dd>选中部件后点「单独放大」。滤袋特写可在滤袋与袋笼、整组滤袋之间切换。</dd></div>
             <div><dt>查安全防护</dt><dd>黄色标注对应安全防护部件。完整名称可在「部件详情」的安全防护列表查看。</dd></div>
-            <div><dt>拆解与复位</dt><dd>点击「展开整机」后，部件沿原安装方位移开。拖动模型可从不同方向查看装配关系。</dd></div>
+            <div><dt>拆解与复位</dt><dd>点击部件、标注或部件列表即可拆解，再点一次复位。「展开整机」可同时拆解所有部件。</dd></div>
             <div><dt>播放工作原理</dt><dd>点击「开启演示」，跟随动态气流查看过滤、脉冲清灰和卸灰。也可以选择某一步单独查看。</dd></div>
-            <div><dt>查看风机和电柜内部</dt><dd>打开对应部件特写，可演示叶轮旋转，或打开 PLC 柜门并切换模拟通断电。</dd></div>
+            <div><dt>查看风机和电柜内部</dt><dd>在部件特写中可演示叶轮旋转，或打开 PLC 柜门并切换模拟通断电。</dd></div>
             <div><dt>键盘操作</dt><dd>聚焦模型后用方向键旋转，用加号和减号缩放。按 Tab 可切换到部件列表。</dd></div>
           </dl>
         </div>
