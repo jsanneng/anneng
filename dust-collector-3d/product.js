@@ -160,6 +160,27 @@ function bagSleeve(x,yLow,yHigh,radiusLow,radiusHigh,wall,material) {
 }
 
 const filterSample = createFilterDetail();
+const fanInspection = buildFanInspection();
+const cabinetInspection = buildCabinetInspection();
+const componentLabels = {
+  fan:[
+    {name:"离心叶轮",point:[.22,1.01,.28]},
+    {name:"齿形联轴器示意",point:[.10,.87,-.235]},
+    {name:"驱动电机",point:[.24,.94,-1.06]}
+  ],
+  control:[
+    {name:"断路器",point:[-.16,1.52,.035]},
+    {name:"PLC 模块",point:[-.13,1.08,.10]},
+    {name:"接线端子",point:[.14,.56,.045]}
+  ]
+};
+for (const detail of Object.values(componentLabels).flat()) {
+  detail.element=document.createElement("span");
+  detail.element.className="model-label filter-detail-label";
+  detail.element.textContent=detail.name;
+  detail.element.hidden=true;
+  labels.append(detail.element);
+}
 
 let selected = byId.get("filters");
 let isolated = null;
@@ -239,12 +260,22 @@ function meshBounds(faces,tubes = []) {
   return {center:scale(add(...bounds),.5),radius:Math.hypot(...subtract(bounds[1],bounds[0]))*.47,corners};
 }
 const sampleBounds = meshBounds(filterSample);
+const fanBounds = meshBounds([...fanInspection.fixed,...fanInspection.rotor]);
+const cabinetBounds = meshBounds([
+  ...cabinetInspection.fixed,...cabinetInspection.door,
+  ...cabinetInspection.door.map(item=>({points:item.points.map(point=>rotatedPoint(point,1.83,doorPivot,"y"))}))
+]);
 
 const format = new Intl.NumberFormat("en-US");
 const showDimensions = spec => spec.dimensions.map(value => format.format(value)).join(" × ") + " mm";
 const showFlow = spec => spec.flow.map(value => format.format(value)).join("–") + " m³/h";
 
 function activateModel(spec) {
+  stopOperation();
+  inspection.fanSpinning=false;
+  inspection.doorOpen=false;
+  inspection.doorAngle=0;
+  inspection.powerOn=false;
   currentSpec = spec;
   parts = allParts.filter(part => !part.powers || part.powers.includes(spec.power));
   isolated = null;
@@ -312,6 +343,7 @@ function resize() {
   pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
+  resizeOperationCanvas();
   requestDraw();
 }
 
@@ -339,6 +371,14 @@ function draw(time) {
   const dt = Math.min(100, lastFrame ? time - lastFrame : 16);
   lastFrame = time;
   const smooth = reducedMotion.matches ? 1 : 1 - Math.exp(-dt / 95);
+  const fanCloseup = isolated?.id==="fan" && inspection.fanCutaway;
+  const cabinetCloseup = isolated?.id==="control";
+  if (fanCloseup && inspection.fanSpinning) inspection.fanAngle=(inspection.fanAngle+dt*.0058)%(Math.PI*2);
+  const doorGoal = inspection.doorOpen ? 1.83 : 0;
+  if (cabinetCloseup) {
+    inspection.doorAngle+=(doorGoal-inspection.doorAngle)*smooth;
+    if (Math.abs(doorGoal-inspection.doorAngle)<.006) inspection.doorAngle=doorGoal;
+  }
   focusAmount += (1-focusAmount)*smooth;
   if (focusAmount > .998) focusAmount = 1;
   for (const part of parts) {
@@ -356,7 +396,7 @@ function draw(time) {
   frameOrigin = frameOrigin ? add(frameOrigin,scale(subtract(center,frameOrigin),smooth)) : center;
   frameFit = frameFit === undefined ? fit : frameFit+(fit-frameFit)*smooth;
 
-  const focusBounds = showSample ? sampleBounds : isolated?.bounds;
+  const focusBounds = showSample ? sampleBounds : fanCloseup ? fanBounds : cabinetCloseup ? cabinetBounds : isolated?.bounds;
   const origin = focusBounds ? focusBounds.center : frameOrigin;
   const zoomIn = focusBounds ? .73 + focusAmount*.27 : 1;
   const units = focusBounds
@@ -385,7 +425,7 @@ function draw(time) {
   const visibleFaces = [];
   const cameraDepth = dot(origin,forward);
   for (const part of isolated ? [isolated] : parts) {
-    if (!isolated && part.id === "filters" && part.progress < .02 && byId.get("housing").progress < .02) continue;
+    if (!operation.enabled && !isolated && part.id === "filters" && part.progress < .02 && byId.get("housing").progress < .02) continue;
     const shift = isolated ? zero : part.shift;
     const glow = isolated ? 0 : part.progress*(part === selected ? .70 : .32);
     if (part.tubes && !showSample) {
@@ -394,21 +434,37 @@ function draw(time) {
     }
     const offsetEye = subtract(eye,shift);
     const shiftDepth = dot(shift,forward);
-    for (const item of showSample ? filterSample : part.faces) {
-      if (dot(item.normal,subtract(offsetEye,item.centroid)) <= .003) continue;
-      const screen = item.points.map((point) => project(point,shift));
-      visibleFaces.push({item,screen,depth:dot(item.centroid,forward)+shiftDepth-cameraDepth,part,glow});
+    const addFaces=(faces,pose)=>{
+      for (const item of faces) {
+        const centroid=pose ? rotatedPoint(item.centroid,pose.angle,pose.pivot,pose.axis) : item.centroid;
+        const normal=pose ? rotatedPoint(item.normal,pose.angle,zero,pose.axis) : item.normal;
+        if (dot(normal,subtract(offsetEye,centroid))<=.003) continue;
+        const screen=item.points.map(point=>project(pose?rotatedPoint(point,pose.angle,pose.pivot,pose.axis):point,shift));
+        visibleFaces.push({item,normal,screen,depth:dot(centroid,forward)+shiftDepth-cameraDepth,part,glow});
+      }
+    };
+    if (fanCloseup) {
+      addFaces(fanInspection.fixed);
+      addFaces(fanInspection.rotor,{angle:inspection.fanAngle,pivot:fanPivot,axis:"z"});
+    } else if (cabinetCloseup) {
+      addFaces(cabinetInspection.fixed);
+      addFaces(cabinetInspection.door,{angle:inspection.doorAngle,pivot:doorPivot,axis:"y"});
+    } else {
+      addFaces(showSample?filterSample:part.faces);
     }
   }
   visibleFaces.sort((a,b) => a.depth-b.depth);
   hitFaces = visibleFaces;
   context.globalAlpha = isolated ? .58+.42*focusAmount : 1;
-  for (const {item,screen,glow,bag} of visibleFaces) {
+  const inspectionAlpha = isolated ? .58+.42*focusAmount : 1;
+  for (const {item,normal,screen,glow,bag,part} of visibleFaces) {
+    context.globalAlpha = operation.enabled && part.id==="housing" ? .22 : inspectionAlpha;
     if (bag) {
       paintBag(bag,glow);
       continue;
     }
-    const {normal,color,material,materialShade} = item;
+    const {material,materialShade} = item;
+    const color = cabinetCloseup && material==="signal" && !inspection.powerOn ? palette.dark : item.color;
     const woven = material === "fabric" || material === "textile";
     const sheen = Math.max(0,dot(normal,highlightDirection)) ** (woven ? 9 : 21) * (woven ? .08 : .24);
     const shade = materialShade*(1-glow*.19);
@@ -444,9 +500,33 @@ function draw(time) {
     }
   }
   context.globalAlpha = 1;
+  if (cabinetCloseup) paintCabinetIndicators(project,eye);
   paintLabels(project);
-  if (focusAmount < 1 || parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
+  synchronizeOperationView(project);
+  if (focusAmount < 1 || (fanCloseup && inspection.fanSpinning) || (cabinetCloseup && inspection.doorAngle!==doorGoal) ||
+      parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
   else lastFrame = 0;
+}
+
+function paintCabinetIndicators(project,eye) {
+  const open=inspection.doorAngle>.63;
+  const points=open
+    ? [[-.217,1.092,.084],[-.179,1.092,.084],[-.141,1.092,.084]]
+    : [[-.16,.985,.377]];
+  const facing=open ? [0,0,1] : rotatedPoint([0,0,1],inspection.doorAngle,[0,0,0],"y");
+  for (const source of points) {
+    const point=open?source:rotatedPoint(source,inspection.doorAngle,doorPivot,"y");
+    if (dot(facing,subtract(eye,point))<.18) continue;
+    const [x,y]=project(point);
+    context.beginPath();
+    context.fillStyle=inspection.powerOn?"#65edaa45":"#10232d83";
+    context.arc(x,y,open?5:7,0,Math.PI*2);
+    context.fill();
+    context.beginPath();
+    context.fillStyle=inspection.powerOn?"#b4ffcf":"#445852";
+    context.arc(x,y,open?2.25:3.4,0,Math.PI*2);
+    context.fill();
+  }
 }
 
 function surfaceColor(color,shade,glow,sheen) {
@@ -576,6 +656,8 @@ function paintDetailFloor(project,bounds) {
 }
 
 function paintLabels(project) {
+  for (const detail of Object.values(componentLabels).flat()) detail.element.hidden=true;
+  if (operation.enabled) return;
   if (isolated) {
     for (const part of parts) part.label.hidden = true;
     if (showLabels && isolated.id === "filters" && filterView === "sample") {
@@ -594,7 +676,23 @@ function paintLabels(project) {
         context.lineWidth = 1;
         drawLine([x,y],[left,y]);
       }
-    } else for (const label of labelFilterSample) label.element.hidden = true;
+    } else {
+      for (const label of labelFilterSample) label.element.hidden = true;
+      if (showLabels && ((isolated.id==="fan" && inspection.fanCutaway) || (isolated.id==="control" && inspection.doorAngle>.60))) {
+        const details=componentLabels[isolated.id];
+        for(const [index,detail] of details.entries()){
+          const [x,y]=project(detail.point);
+          if(x<5||x>width-5||y<64||y>height-102) continue;
+          const labelX=clamp(x+(index===0?-1:1)*(width<510?55:91),62,width-62);
+          const labelY=clamp(y+(index===1?27:index===2?14:-11),83,height-95);
+          detail.element.hidden=false;
+          positionLabel(detail.element,labelX,labelY);
+          context.strokeStyle="#a5cdc7aa";
+          context.lineWidth=1;
+          drawLine([x,y],[labelX,labelY]);
+        }
+      }
+    }
     return;
   }
   for (const label of labelFilterSample) label.element.hidden = true;
@@ -670,10 +768,13 @@ function revealStage() {
 }
 
 function focusPart(part) {
+  stopOperation();
   showReference = false;
   if (!isolated) savedAssemblyCamera = { ...camera };
   if (isolated !== part) {
     isolated = part;
+    inspection.fanCutaway = true;
+    inspection.fanSpinning = false;
     filterView = "sample";
     focusAmount = reducedMotion.matches ? 1 : 0;
     resetView();
@@ -688,6 +789,7 @@ function focusPart(part) {
 
 function returnAssembly() {
   if (!isolated) return;
+  inspection.fanSpinning=false;
   isolated = null;
   if (savedAssemblyCamera) Object.assign(camera,savedAssemblyCamera);
   savedAssemblyCamera = null;
@@ -696,6 +798,7 @@ function returnAssembly() {
 }
 
 function toggleSelectedPart() {
+  stopOperation();
   showReference = false;
   returnAssembly();
   selected.goal = selected.goal ? 0 : 1;
@@ -727,8 +830,8 @@ function updateDetails() {
   $("#explode").setAttribute("aria-pressed",String(expanded));
   $("#explode span").textContent = expanded ? "收拢整机" : "展开整机";
   $("#stage").classList.toggle("is-inspecting",Boolean(isolated));
-  $("#envelope-caption").hidden = expanded;
-  $("#view-mode").textContent = showReference ? "配色参考" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
+  $("#envelope-caption").hidden = expanded || operation.enabled;
+  $("#view-mode").textContent = showReference ? "配色参考" : operation.enabled ? "工作原理" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
   $("#reference-toggle").textContent = showReference ? "返回 3D" : "配色参考";
   $("#reference-toggle").setAttribute("aria-pressed",String(showReference));
   $("#photo-reference").hidden = !showReference;
@@ -736,15 +839,18 @@ function updateDetails() {
   canvas.tabIndex = showReference ? -1 : 0;
   $("#focus-caption").hidden = !isolated;
   $("#focus-title").textContent = isolated?.name ?? "";
-  $("#explode").hidden = $("#assemble").hidden = Boolean(isolated);
+  $("#explode").hidden = $("#assemble").hidden = Boolean(isolated) || operation.enabled;
   $("#return-assembly").hidden = !isolated;
   $("#filter-views").hidden = isolated?.id !== "filters";
   $("#sample-view").setAttribute("aria-pressed",String(filterView === "sample"));
   $("#bank-view").setAttribute("aria-pressed",String(filterView === "bank"));
   $("#interaction-note").classList.toggle("is-inspecting",Boolean(isolated));
+  $("#stage").classList.toggle("is-operating",operation.enabled);
+  updateInspectionControls();
 }
 
 function setAssembly(open) {
+  stopOperation();
   for (const part of parts) part.goal = open ? 1 : 0;
   updateDetails();
   announce(open ? "已展开整机" : "整机已复位");
@@ -758,8 +864,12 @@ function announce(message) {
 }
 
 function resetView() {
-  Object.assign(camera,isolated?.id === "filters" && filterView === "sample"
-    ? { yaw:.24,pitch:.16,zoom:1 } : cameraHome);
+  const presets={
+    filters:filterView==="sample"?{yaw:.24,pitch:.16,zoom:1}:cameraHome,
+    fan:inspection.fanCutaway?{yaw:.69,pitch:.22,zoom:1}:cameraHome,
+    control:{yaw:.28,pitch:.15,zoom:1}
+  };
+  Object.assign(camera,presets[isolated?.id]??cameraHome);
   requestDraw();
 }
 
@@ -806,7 +916,7 @@ canvas.addEventListener("pointermove",(event) => {
 });
 canvas.addEventListener("pointerup",(event) => {
   const wasTracked = pointers.delete(event.pointerId);
-  if (!wasTracked || isGesture || totalMotion > 5 || isolated) return;
+  if (!wasTracked || isGesture || totalMotion > 5 || isolated || operation.enabled) return;
   const bounds = canvas.getBoundingClientRect();
   const cursor = [event.clientX-bounds.left,event.clientY-bounds.top];
   for (let i=hitFaces.length-1;i>=0;i--) {
@@ -836,6 +946,7 @@ canvas.addEventListener("keydown",(event) => {
 });
 document.addEventListener("keydown",(event) => {
   if (event.key === "Escape" && isolated) returnAssembly();
+  else if (event.key==="Escape" && operation.enabled) $("#principle-toggle").click();
 });
 
 for (const tab of document.querySelectorAll('[role="tab"]')) {
@@ -858,6 +969,7 @@ $("#labels-toggle").onclick = () => {
   requestDraw();
 };
 $("#reference-toggle").onclick = () => {
+  stopOperation();
   showReference = !showReference;
   updateDetails();
   if (!showReference) requestDraw();
@@ -906,6 +1018,7 @@ for (const spec of specifications) {
   button.onclick = () => activateModel(spec);
   $("#model-options").append(button);
 }
+installOperationControls();
 activateModel(currentSpec);
 new ResizeObserver(resize).observe(canvas);
 resize();

@@ -66,6 +66,7 @@ function buildConfiguredModel(spec) {
     cylinder("pulse",[x,airCenter+.054,front+.12],[x,airCenter+.26,front+.12],.031,"teal",8);
     cylinder("pulse",[x,airCenter+.223,front+.033],[x,airCenter+.223,front+.175],.052,"dark",10);
     cylinder("pulse",[x,airCenter+.223,front+.175],[x,airCenter+.223,front+.192],.031,"hardware",9);
+    if (i%3===0) box("pulse",x,airCenter+.266,front+.10,.057,.054,.068,"motor");
     cylinder("pulse",[x,tubeSheet+.115,-front+.16],[x,tubeSheet+.115,front+.10],.018,"pipe",7);
   }
 
@@ -139,6 +140,11 @@ function buildConfiguredModel(spec) {
   cylinder("inlet",[inletStart,ductHeight,-.49],[inletEnd,ductHeight,-.49],ductDiameter*.54,"pipe",26);
   for (const x of [inletStart,inletEnd]) cylinder("inlet",[x-.026,ductHeight,-.49],[x+.026,ductHeight,-.49],
     ductDiameter*.59,"brushed",26);
+  for (let i=0;i<8;i++) {
+    const angle=i*Math.PI/4;
+    const radius=ductDiameter*.562;
+    bolt("inlet",inletEnd+stackSide*.026,ductHeight+Math.cos(angle)*radius,-.49+Math.sin(angle)*radius,[stackSide,0,0]);
+  }
   cylinder("inlet",[inletEnd+stackSide*.007,ductHeight,-.49],[inletEnd+stackSide*.016,ductHeight,-.49],
     ductDiameter*.46,"dark",24);
   const stackTop = height+.71;
@@ -154,8 +160,14 @@ function buildConfiguredModel(spec) {
   box("fan",exhaust,.090,.28,1.55,.157,1.20,"iron");
   cylinder("fan",[exhaust,.68,-.32],[exhaust,.68,.44],.51,"iron",29);
   cylinder("fan",[exhaust,.68,.43],[exhaust,.68,.482],.534,"brushed",29);
+  for(let i=0;i<12;i++){
+    const angle=i*Math.PI/6;
+    bolt("fan",exhaust+Math.cos(angle)*.475,.68+Math.sin(angle)*.475,.486);
+  }
   cylinder("fan",[exhaust,.68,.46],[exhaust,.68,1.00],motorSize,"motor",22);
   for (let i=0;i<9;i++) cylinder("fan",[exhaust,.68,.522+i*.046],[exhaust,.68,.540+i*.046],motorSize+.021,"iron",20);
+  box("fan",exhaust,.76+motorSize,.67,.31,.11,.27,"motor");
+  for(const x of [exhaust-.21,exhaust+.21]) box("fan",x,.18,.73,.12,.067,.38,"rim");
   box("fan",exhaust+stackSide*.41,.49,.64,.21,.78,.19,"orangeEdge");
 
   const controlX = -side+.61;
@@ -165,6 +177,7 @@ function buildConfiguredModel(spec) {
   box("control",controlX,.962,controlZ+.18,.234,.16,.023,"dark");
   box("control",controlX,.962,controlZ+.193,.18,.106,.012,"signal");
   box("control",controlX+.195,.71,controlZ+.183,.027,.186,.012,"dark");
+  for(const y of [.33,1.10]) box("control",controlX-.268,y,controlZ+.164,.036,.089,.038,"rim");
   if (spec.power === 90) {
     const x = outlet-1.15, z = -.51;
     box("crusher",x,.123,z,1.30,.142,1.05,"iron");

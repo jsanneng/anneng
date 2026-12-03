@@ -7,10 +7,11 @@
   <meta name="description" content="交互查看江苏安能室外集中式负压脉冲布袋除尘器的内部结构、主要部件和选型参数。">
   <title>室外集中式负压脉冲布袋除尘器 · 江苏安能环保</title>
   <link rel="icon" href="brand.jpg">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script src="specifications.js?v=4" defer></script>
-  <script src="model-geometry.js?v=5" defer></script>
-  <script src="product.js?v=5" defer></script>
+  <script src="model-geometry.js?v=6" defer></script>
+  <script src="operation.js?v=6" defer></script>
+  <script src="product.js?v=6" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -33,6 +34,7 @@
     <div class="exhibit">
       <section class="stage" id="stage" aria-label="除尘器 3D 视图">
         <canvas id="model" tabindex="0" aria-label="拖动或使用方向键旋转，使用加号或减号缩放"></canvas>
+        <canvas id="principle-overlay" aria-hidden="true" hidden></canvas>
         <div class="labels" id="labels"></div>
         <figure class="photo-reference" id="photo-reference" hidden>
           <img src="collector-reference.jpg" width="503" height="774" alt="安能立式布袋除尘器的整机实拍，左侧高位银色排风筒和红色护笼爬梯，右侧浅色箱体、橙色平台与锥形灰斗">
@@ -41,6 +43,7 @@
         <div class="stage-head">
           <span class="view-tag"><i></i><span id="view-mode">整机视图</span></span>
           <div class="stage-tools">
+            <button id="principle-toggle" class="ghost toggle demo-toggle" type="button" aria-pressed="false" aria-controls="pane-principle">开启演示</button>
             <button id="reference-toggle" class="ghost toggle" type="button" aria-pressed="false" aria-controls="photo-reference">配色参考</button>
             <button id="labels-toggle" class="ghost toggle" type="button" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
@@ -51,6 +54,10 @@
         <div class="envelope-caption" id="envelope-caption">
           <span id="envelope-power"></span><span id="envelope-dimensions"></span>
         </div>
+        <div class="principle-caption" id="principle-caption" hidden>
+          <span id="principle-caption-step"></span>
+          <span id="principle-caption-flow"></span>
+        </div>
         <div id="focus-caption" class="focus-caption" hidden>
           <span>部件特写</span>
           <strong id="focus-title"></strong>
@@ -58,6 +65,16 @@
         <div id="filter-views" class="filter-views" role="group" aria-label="滤袋查看方式" hidden>
           <button id="sample-view" type="button" aria-pressed="true">滤袋与袋笼</button>
           <button id="bank-view" type="button" aria-pressed="false">整组滤袋</button>
+        </div>
+        <div id="inspection-tools" class="filter-views inspection-tools" hidden>
+          <div id="fan-tools" role="group" aria-label="引风机剖视操作" hidden>
+            <button id="fan-view" type="button" aria-pressed="true">整套风机</button>
+            <button id="fan-spin" type="button" aria-pressed="false">演示旋转</button>
+          </div>
+          <div id="cabinet-tools" role="group" aria-label="电柜演示操作" hidden>
+            <button id="cabinet-door" type="button" aria-pressed="false">打开柜门</button>
+            <button id="cabinet-power" type="button" aria-pressed="false">模拟通电</button>
+          </div>
         </div>
         <div class="stage-bottom">
           <div class="view-actions">
@@ -77,6 +94,7 @@
       <aside class="panel" aria-label="部件与参数">
         <div class="tabs" role="tablist" aria-label="查看内容">
           <button id="tab-parts" role="tab" aria-selected="true" aria-controls="pane-parts" type="button">部件详情</button>
+          <button id="tab-principle" role="tab" aria-selected="false" aria-controls="pane-principle" type="button" tabindex="-1">工作原理</button>
           <button id="tab-specs" role="tab" aria-selected="false" aria-controls="pane-specs" type="button" tabindex="-1">参数说明</button>
           <button id="tab-guide" role="tab" aria-selected="false" aria-controls="pane-guide" type="button" tabindex="-1">操作引导</button>
         </div>
@@ -87,12 +105,26 @@
           </div>
           <p id="part-description"></p>
           <dl id="part-params" class="spec-list"></dl>
+          <p id="inspection-note" class="inspection-note" role="status" hidden></p>
           <div class="part-actions">
             <button id="focus-part" type="button" class="part-action">单独放大</button>
             <button id="part-action" type="button" class="part-action">拆解此部件</button>
           </div>
           <div class="part-list-head"><h3>系统部件</h3><span id="part-count"></span></div>
           <div id="part-list" class="part-list"></div>
+        </div>
+        <div class="pane" id="pane-principle" role="tabpanel" aria-labelledby="tab-principle" hidden>
+          <h2>除尘工作原理</h2>
+          <p>观察含尘气流如何通过滤袋，以及粉尘如何清落并排出。</p>
+          <div id="principle-steps" class="principle-steps" role="group" aria-label="演示步骤"></div>
+          <p id="principle-description" class="principle-description"></p>
+          <div class="principle-legend" aria-label="气流颜色">
+            <span class="dust-legend">含尘气流／落灰</span>
+            <span class="clean-legend">净化气流</span>
+            <span class="pulse-legend">压缩空气</span>
+          </div>
+          <button id="principle-play" class="part-action" type="button">开启演示</button>
+          <p class="inspection-note">气流、动作顺序和电柜状态用于原理演示。</p>
         </div>
         <div class="pane" id="pane-specs" role="tabpanel" aria-labelledby="tab-specs" hidden>
           <h2 id="model-spec-title">整机选型参数</h2>
@@ -106,6 +138,8 @@
             <div><dt>看清细节</dt><dd>滚动鼠标滚轮、双指捏合，或使用右下角的缩放按钮。</dd></div>
             <div><dt>单独查看部件</dt><dd>点击模型、标签或部件列表，放大并旋转查看单件。滤袋特写可在单条滤袋与袋笼、整组滤袋之间切换。</dd></div>
             <div><dt>拆解与复位</dt><dd>用「拆解此部件」查看单件与整机的相对位置，或用「展开整机」查看总体结构。</dd></div>
+            <div><dt>播放工作原理</dt><dd>点击「开启演示」，跟随动态气流查看过滤、脉冲清灰和卸灰。也可以选择某一步单独查看。</dd></div>
+            <div><dt>查看风机和电柜内部</dt><dd>打开对应部件特写，可演示叶轮旋转，或打开 PLC 柜门并切换模拟通断电。</dd></div>
             <div><dt>键盘操作</dt><dd>聚焦模型后用方向键旋转，用加号和减号缩放。按 Tab 可切换到部件列表。</dd></div>
           </dl>
         </div>
