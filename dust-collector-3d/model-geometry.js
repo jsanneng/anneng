@@ -1,0 +1,215 @@
+"use strict";
+
+function buildConfiguredModel(spec) {
+  const [depth,length,height] = spec.dimensions.map(value => value/1000);
+  const front = depth/2, side = length/2;
+  const base = height*.385, tubeSheet = height-.94;
+  const discharge = 1.41;
+  const rail = height-.06;
+  const stackSide = spec.power === 45 ? 1 : -1;
+  const ribCount = spec.power === 45 ? 13 : spec.power === 55 ? 14 : spec.power === 75 ? 16 : 18;
+  const compartmentCount = spec.power <= 55 ? 2 : 3;
+
+  // The size supplied describes the collector envelope. Attached ducts, fan and recovery equipment are shown separately.
+  const bayWidth = length/ribCount;
+  for (const z of [-front+.032,front-.032]) {
+    for (let i=0;i<ribCount;i++) {
+      const x = -side+bayWidth*(i+.5);
+      box("housing",x,(base+tubeSheet)/2,z,bayWidth-.015,tubeSheet-base,.064,"cream");
+      box("housing",x-bayWidth/2+.030,(base+tubeSheet)/2,z+Math.sign(z)*.026,.063,tubeSheet-base,.052,"creamEdge");
+    }
+    for (const y of [base+.045,tubeSheet-.055]) {
+      box("housing",0,y,z,length,.105,.105,"creamEdge");
+      for (let i=0;i<ribCount;i++) bolt("housing",-side+bayWidth*(i+.5),y,z+Math.sign(z)*.064,[0,0,Math.sign(z)]);
+    }
+  }
+  for (const x of [-side+.036,side-.036]) {
+    box("housing",x,(base+tubeSheet)/2,0,.072,tubeSheet-base,depth-.10,"cream");
+    for (const z of [-front+.1,front-.1]) box("housing",x,(base+tubeSheet)/2,z,.088,tubeSheet-base,.081,"creamEdge");
+  }
+  for (const section of [-1,1]) {
+    const z = section*(front+.070);
+    const visiblePanels = spec.power <= 55 ? 5 : compartmentCount;
+    for (let i=0;i<visiblePanels;i++) {
+      const x = -side+(i+.5)*length/visiblePanels;
+      const y = base+1.20;
+      const panelHeight = spec.power <= 55 ? .64 : .34;
+      box("housing",x,y,z,.32,panelHeight,.104,"brushed");
+      box("housing",x,y-panelHeight*.28,z+section*.041,.26,.045,.016,"creamEdge");
+      for (const dx of [-.125,.125]) {
+        bolt("housing",x+dx,y+panelHeight*.35,z+section*.046,[0,0,section]);
+      }
+    }
+  }
+
+  const bagsInRow = spec.bagCount/10;
+  for (let column=0;column<bagsInRow;column++) {
+    const x = -side+length*(column+.5)/bagsInRow;
+    for (let row=0;row<10;row++) {
+      const z = -front+depth*(row+.5)/10;
+      cylinder("filters",[x,tubeSheet-spec.bagLength/1000,z],[x,tubeSheet-.061,z],.08,"fabric",9);
+      cylinder("filters",[x,tubeSheet-.08,z],[x,tubeSheet-.02,z],.096,"brushed",9);
+    }
+  }
+  for (let i=0;i<compartmentCount;i++) {
+    const width = length/compartmentCount;
+    const x = -side+width*(i+.5);
+    box("plate",x,tubeSheet,0,width-.058,.09,depth-.034,"brushed");
+    box("plate",x,tubeSheet+.24,-.035,width-.026,.41,depth-.070,"cream");
+    box("plate",x,tubeSheet+.485,-.035,width-.02,.073,depth-.01,"creamEdge");
+    for (const dx of [-width*.33,width*.33]) bolt("plate",x+dx,tubeSheet+.525,front-.21,[0,1,0]);
+  }
+  const airCenter = tubeSheet+.24;
+  cylinder("pulse",[-side+.15,airCenter,front+.12],[side-.15,airCenter,front+.12],.115,"orange",24);
+  for (let i=0;i<spec.pulseValves;i++) {
+    const x = -side+length*(i+.5)/spec.pulseValves;
+    cylinder("pulse",[x,airCenter+.054,front+.12],[x,airCenter+.26,front+.12],.031,"teal",8);
+    cylinder("pulse",[x,airCenter+.223,front+.033],[x,airCenter+.223,front+.175],.052,"dark",10);
+    cylinder("pulse",[x,airCenter+.223,front+.175],[x,airCenter+.223,front+.192],.031,"hardware",9);
+    cylinder("pulse",[x,tubeSheet+.115,-front+.16],[x,tubeSheet+.115,front+.10],.018,"pipe",7);
+  }
+
+  const bay = length/compartmentCount;
+  for (let i=0;i<compartmentCount;i++) {
+    const x = -side+bay*(i+.5);
+    connectRings("hopper",square(x,discharge,0,.42,.53),square(x,base,0,bay-.055,depth-.10),"cream",
+      [x,(discharge+base)/2,0],.27);
+    box("hopper",x,base-.014,0,bay-.035,.106,depth-.012,"creamEdge");
+    box("hopper",x,discharge,0,.52,.10,.65,"rim");
+  }
+  box("airlock",0,1.225,0,length-.14,.29,.44,"creamEdge");
+  box("airlock",0,1.385,0,length-.11,.063,.49,"brushed");
+  for (let i=0;i<compartmentCount;i++) {
+    const x = -side+bay*(i+.5);
+    for (const dx of [-.24,.24]) bolt("airlock",x+dx,1.422,.155,[0,1,0]);
+  }
+  const outlet = -stackSide*(side-.16);
+  box("airlock",outlet,.99,0,.49,.22,.54,"teal");
+  cylinder("airlock",[outlet-.265,.79,0],[outlet+.28,.79,0],.19,"teal",20);
+  box("airlock",outlet,.578,0,.46,.09,.46,"rim");
+  cylinder("airlock",[outlet+.21,.79,0],[outlet+.55,.79,0],.124,"motor",16);
+  for (let i=0;i<4;i++) cylinder("airlock",[outlet+.27+i*.052,.79,0],[outlet+.291+i*.052,.79,0],.138,"teal",16);
+
+  for (let i=0;i<=compartmentCount;i++) {
+    const x = -side+.10+(length-.20)*i/compartmentCount;
+    for (const z of [-front+.14,front-.14]) {
+      box("support",x,base/2,z,.155,base-.044,.16,"cream");
+      box("support",x,.061,z,.263,.062,.254,"iron");
+      for (const d of [-.089,.089]) bolt("support",x+d,.097,z+.081,[0,1,0]);
+      if (i<compartmentCount) {
+        const next = x+(length-.20)/compartmentCount;
+        cylinder("support",[x+.06,1.13,z],[next-.07,base-.18,z],.043,"creamEdge",6);
+      }
+    }
+    box("support",x,base-.17,0,.12,.116,depth-.24,"creamEdge");
+  }
+  for (const z of [-front+.14,front-.14]) box("support",0,base-.17,z,length-.09,.15,.126,"creamEdge");
+  const walkwayHeight = height-.62;
+  const railFront = front+.61;
+  box("support",0,walkwayHeight,front+.30,length+.08,.117,.65,"orange");
+  for (const y of [walkwayHeight+.23,rail]) {
+    box("support",0,y,railFront,length+.13,.038,.057,"orange");
+    for (const x of [-side,side]) box("support",x,y,front+.311,.042,.038,.63,"orange");
+  }
+  for (let i=0;i<=ribCount;i++) box("support",-side+length*i/ribCount,(walkwayHeight+rail)/2,railFront,
+    .035,rail-walkwayHeight,.045,"orange");
+  const ladderX = -side-.345;
+  for (const dx of [-.18,.18]) box("support",ladderX+dx,walkwayHeight*.50,front+.06,.045,walkwayHeight,.052,"red");
+  for (let y=.29;y<walkwayHeight;y+=.28) cylinder("support",[ladderX-.19,y,front+.06],[ladderX+.19,y,front+.06],.022,"redDark",8);
+  const cageArc = Array.from({length:13},(_,i) => {
+    const angle = i*Math.PI/12;
+    return [ladderX+Math.cos(angle)*.342,front+.081+Math.sin(angle)*.335];
+  });
+  for (let y=2.24;y<rail;y+=.76) {
+    for (let i=0;i<cageArc.length-1;i++) {
+      const [x,z] = cageArc[i], [nextX,nextZ] = cageArc[i+1];
+      cylinder("support",[x,y,z],[nextX,y,nextZ],.017,"red",7);
+    }
+  }
+  for (const i of [0,3,6,9,12]) {
+    const [x,z] = cageArc[i];
+    cylinder("support",[x,2.23,z],[x,walkwayHeight,z],.019,"red",8);
+  }
+
+  const ductHeight = base+1.45;
+  const inletEnd = stackSide*(side+1.21);
+  const inletStart = stackSide*(side-.04);
+  const ductDiameter = spec.power === 45 ? .70 : .80;
+  const exhaust = stackSide*(side+.87);
+  cylinder("inlet",[inletStart,ductHeight,-.49],[inletEnd,ductHeight,-.49],ductDiameter*.54,"pipe",26);
+  for (const x of [inletStart,inletEnd]) cylinder("inlet",[x-.026,ductHeight,-.49],[x+.026,ductHeight,-.49],
+    ductDiameter*.59,"brushed",26);
+  cylinder("inlet",[inletEnd+stackSide*.007,ductHeight,-.49],[inletEnd+stackSide*.016,ductHeight,-.49],
+    ductDiameter*.46,"dark",24);
+  const stackTop = height+.71;
+  const motorSize = spec.power === 90 ? .29 : .24;
+  cylinder("fan",[exhaust,1.12,.23],[exhaust,stackTop-.15,.23],ductDiameter/2,"pipe",26);
+  for (let y=1.67;y<stackTop-.32;y+=1.31) {
+    cylinder("fan",[exhaust,y-.021,.23],[exhaust,y+.021,.23],ductDiameter*.532,"rim",24);
+  }
+  for (const dx of [-.15,.15]) for (const dz of [-.13,.13]) {
+    cylinder("fan",[exhaust+dx,stackTop-.20,.23+dz],[exhaust+dx,stackTop,.23+dz],.019,"cap",8);
+  }
+  cylinder("fan",[exhaust,stackTop-.027,.23],[exhaust,stackTop+.061,.23],ductDiameter*.57,"cap",26,.068);
+  box("fan",exhaust,.090,.28,1.55,.157,1.20,"iron");
+  cylinder("fan",[exhaust,.68,-.32],[exhaust,.68,.44],.51,"iron",29);
+  cylinder("fan",[exhaust,.68,.43],[exhaust,.68,.482],.534,"brushed",29);
+  cylinder("fan",[exhaust,.68,.46],[exhaust,.68,1.00],motorSize,"motor",22);
+  for (let i=0;i<9;i++) cylinder("fan",[exhaust,.68,.522+i*.046],[exhaust,.68,.540+i*.046],motorSize+.021,"iron",20);
+  box("fan",exhaust+stackSide*.41,.49,.64,.21,.78,.19,"orangeEdge");
+
+  const controlX = -side+.61;
+  const controlZ = front+.43;
+  box("control",controlX,.687,controlZ,.58,1.25,.31,"cabinet");
+  box("control",controlX,.70,controlZ+.163,.51,1.13,.015,"creamEdge");
+  box("control",controlX,.962,controlZ+.18,.234,.16,.023,"dark");
+  box("control",controlX,.962,controlZ+.193,.18,.106,.012,"signal");
+  box("control",controlX+.195,.71,controlZ+.183,.027,.186,.012,"dark");
+  if (spec.power === 90) {
+    const x = outlet-1.15, z = -.51;
+    box("crusher",x,.123,z,1.30,.142,1.05,"iron");
+    box("crusher",x,.59,z,.77,.60,.68,"teal");
+    connectRings("crusher",square(x,.84,z,.42,.43),square(x,1.45,z,.83,.72),"creamEdge",[x,1.18,z]);
+    cylinder("crusher",[x-.49,.588,z],[x-.91,.588,z],.213,"motor",18);
+    for (let i=0;i<7;i++) cylinder("crusher",[x-.51-i*.046,.588,z],[x-.53-i*.046,.588,z],.232,"frame",16);
+    box("crusher",x-.11,.65,z+.35,.39,.22,.065,"redDark");
+    byId.get("crusher").anchor = [x,.71,z+.30];
+  }
+
+  const anchorPoints = {
+    housing:[side*.69,base+2.62,front], filters:[.10,tubeSheet-1.43,front-.23],
+    plate:[side*.49,tubeSheet+.51,.7], pulse:[side*.54,airCenter+.25,front+.18],
+    inlet:[inletEnd,ductHeight,-.49], hopper:[side*.56,base-.83,front*.55],
+    airlock:[outlet,.89,.21], fan:[exhaust,stackTop*.54,.23], control:[controlX,.99,controlZ+.15],
+    support:[ladderX,walkwayHeight*.71,front+.24]
+  };
+  for (const [id,point] of Object.entries(anchorPoints)) byId.get(id).anchor = point;
+  const ductOffsets = { inlet:[stackSide*1.55,.74,-.37], fan:[stackSide*1.40,.12,-.30],
+    airlock:[-stackSide*.47,-.18,1.65], housing:[1.75,.24,1.25], support:[-.58,.0,-1.58] };
+  for (const [id,offset] of Object.entries(ductOffsets)) byId.get(id).offset = offset;
+}
+
+function createFilterDetail() {
+  const bagX = -.54, cageX = .58;
+  cylinder("filters",[bagX,-1.28,0],[bagX,-1.19,0],.24,"textile",28,.30);
+  bagSleeve(bagX,-1.19,1.20,.30,.313,.013,"fabric");
+  bagSleeve(bagX,1.16,1.33,.330,.330,.030,"textile");
+  ring("filters",bagX,-1.19,0,.293,.016,"seam",24);
+  ring("filters",bagX,1.17,0,.326,.021,"textile",24);
+  ring("filters",bagX,1.34,0,.307,.035,"fabric",26);
+  ring("filters",bagX,1.355,0,.254,.023,"brushed",24);
+  for (const angle of [.71,.77]) {
+    const x = bagX+Math.cos(angle)*.31, z = Math.sin(angle)*.31;
+    cylinder("filters",[x,-1.17,z],[x,1.16,z],.009,"seam",8);
+  }
+  for (let i=0;i<12;i++) {
+    const angle = i*2*Math.PI/12;
+    const x = cageX+Math.cos(angle)*.247, z = Math.sin(angle)*.247;
+    cylinder("filters",[x,-1.23,z],[x,1.22,z],.018,"cage",8);
+    cylinder("filters",[x,-1.23,z],[cageX+Math.cos(angle)*.207,-1.32,Math.sin(angle)*.207],.018,"cage",7);
+  }
+  for (const y of [-1.31,-1.10,-.68,-.25,.18,.61,1.03]) ring("filters",cageX,y,0,y< -1.25?.207:.247,.019,"brushed",22);
+  ring("filters",cageX,1.24,0,.251,.040,"brushed",24);
+  ring("filters",cageX,1.31,0,.296,.037,"brushed",24);
+  return byId.get("filters").faces;
+}

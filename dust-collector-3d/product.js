@@ -1,0 +1,796 @@
+"use strict";
+
+const allParts = [
+  { id: "housing", name: "除尘箱体", category: "主体结构", anchor: [.92, 4.15, .91], offset: [1.85, .22, .95],
+    description: "浅色模块箱体围合过滤室。主箱体按资料外形尺寸比例建模，板件分格和检修细节作展示处理。",
+    params: [] },
+  { id: "filters", name: "滤袋与袋笼", category: "过滤系统", anchor: [.07, 4.82, .61], offset: [.27, .44, 2.07],
+    description: "滤袋截留粉尘，袋笼从内侧支撑滤袋。特写可查看袋口、袋身、缝线和袋笼骨架，也可切换至整组布置。",
+    params: [] },
+  { id: "plate", name: "花板与净气室", category: "过滤系统", anchor: [.73, 6.42, .66], offset: [.50, 1.16, -.55],
+    description: "花板固定滤袋并隔开含尘室与净气室。净气室汇集过滤后的空气并引向排风侧。",
+    params: [["布置参数", "袋孔数量、孔距"], ["检修形式", "按设备布置选配"], ["花板尺寸 · mm", "按滤袋布置确定"]] },
+  { id: "pulse", name: "脉冲喷吹组件", category: "清灰系统", anchor: [.67, 6.09, 1.27], offset: [1.0, .92, 1.55],
+    description: "气包、脉冲阀和喷吹管配合，按控制程序喷吹压缩空气，使滤袋表面附着的粉尘落入灰斗。",
+    params: [] },
+  { id: "inlet", name: "侧接风管", category: "风路系统", anchor: [-1.74, 4.45, -.13], offset: [-1.43, .63, -.55],
+    description: "侧接风管连接车间集尘主管和箱体。模型展示接管关系，现场风管走向按布置图确定。",
+    params: [["风管口径 · mm", "按设计风量选定"], ["接管形式", "按现场布置确定"], ["运行方式", "负压引风"]] },
+  { id: "hopper", name: "集灰斗", category: "集灰系统", anchor: [.47, 2.68, .59], offset: [.76, -.40, 1.52],
+    description: "汇集自然沉降和喷吹清灰落下的粉尘，并将粉尘导向底部卸料口。",
+    params: [["展示结构", "分段汇灰"], ["出料口尺寸 · mm", "待详图确认"], ["灰斗分段", "按展示比例示意"]] },
+  { id: "airlock", name: "螺旋输送与卸料", category: "卸灰系统", anchor: [.07, 1.10, .28], offset: [1.02, .05, 1.24],
+    description: "灰斗落料汇入底部螺旋输送机，再经旋转卸料机排出。",
+    params: [["螺旋输送机", "1 套"], ["卸料机", "1 套"], ["卸料能力", "按集灰量选配"]] },
+  { id: "fan", name: "引风机与排风筒", category: "风路系统", anchor: [-2.63, 3.58, .20], offset: [-1.04, .3, .55],
+    description: "引风机提供负压，净化气体通过消音段和排风筒排出。",
+    params: [] },
+  { id: "control", name: "PLC 控制柜", category: "电气控制", anchor: [-.83, 5.61, .94], offset: [-.45, .36, 1.67],
+    description: "控制柜用于风机、清灰和卸灰控制，具体安装与电气联锁按项目方案确定。",
+    params: [] },
+  { id: "support", name: "支架、爬梯与平台", category: "主体结构", anchor: [-1.50, 4.76, 1.12], offset: [-.14, -.16, -1.70],
+    description: "浅色立柱支撑箱体和灰斗。红色护笼爬梯通往橙色检修平台。",
+    params: [["结构配置", "支架、平台与爬梯"], ["平台标高 · mm", "待详图确认"], ["外观配色", "沿用上一版"]] },
+  { id: "crusher", name: "在线粉碎机", category: "回收配套", anchor: [-3,1,.2], offset: [-.92,.3,1.33], powers:[90],
+    description: "资料列为 90 kW 除尘系统的配套设备，用于在线粉碎回收。",
+    params: [["设备型号", "ANFS-400-22KW"], ["配套电机功率", "22 kW"], ["数量", "1 套"]] }
+];
+
+const $ = (selector) => document.querySelector(selector);
+const canvas = $("#model");
+const context = canvas.getContext("2d");
+const labels = $("#labels");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const byId = new Map(allParts.map((part) => [part.id, part]));
+let parts = [];
+let currentSpec = specifications[0];
+const cameraHome = { yaw: -.27, pitch: .24, zoom: 1 };
+const camera = { ...cameraHome };
+const palette = {
+  ivory: [194, 200, 199], panel: [171, 181, 182], frame: [116, 139, 151], rim: [79, 101, 111],
+  dark: [45, 62, 73], seal: [55, 67, 72], sheet: [162, 175, 182], pipe: [178, 190, 193],
+  brushed: [184, 199, 203], hardware: [196, 204, 206], gold: [237, 169, 59],
+  fabric: [228, 216, 185], textile: [204, 185, 150], seam: [152, 116, 77], lining: [119, 98, 71], cage: [175, 191, 193],
+  cabinet: [214, 220, 212], signal: [94, 221, 186], motor: [62, 100, 119], badge: [33, 91, 82], warning: [222, 170, 46],
+  cream: [229, 219, 188], creamEdge: [192, 185, 160], orange: [207, 134, 60], orangeEdge: [173, 100, 39],
+  red: [144, 54, 45], redDark: [108, 53, 44], teal: [62, 111, 104], iron: [124, 133, 130], cap: [109, 113, 92]
+};
+
+const add = (a, b) => a.map((value, i) => value + b[i]);
+const subtract = (a, b) => a.map((value, i) => value - b[i]);
+const scale = (a, factor) => a.map((value) => value * factor);
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const normalize = (point) => scale(point, 1 / Math.hypot(...point));
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const light = normalize([-.46, .86, .53]);
+const fillLight = normalize([.82,.36,-.45]);
+const labelFilterSample = [
+  { name:"布袋", anchor:[-.54,.64,.30] },
+  { name:"袋笼", anchor:[.58,.64,.24] }
+];
+for (const label of labelFilterSample) {
+  label.element = document.createElement("span");
+  label.element.className = "model-label filter-detail-label";
+  label.element.textContent = label.name;
+  label.element.hidden = true;
+  labels.append(label.element);
+}
+
+for (const part of allParts) {
+  part.faces = [];
+  part.progress = 0;
+  part.goal = 0;
+  part.label = document.createElement("button");
+  part.label.type = "button";
+  part.label.className = "model-label";
+  part.label.textContent = part.name;
+  part.label.tabIndex = -1;
+  part.label.onclick = () => focusPart(part);
+  labels.append(part.label);
+  part.button = document.createElement("button");
+  part.button.type = "button";
+  part.button.textContent = part.name;
+  part.button.onclick = () => focusPart(part);
+  $("#part-list").append(part.button);
+}
+
+function face(id, points, material, center, line = .20) {
+  let normal = normalize(cross(subtract(points[1], points[0]), subtract(points[2], points[0])));
+  if (dot(normal, subtract(points[0], center)) < 0) {
+    points = points.slice().reverse();
+    normal = scale(normal, -1);
+  }
+  const centroid = scale(points.reduce(add, [0, 0, 0]), 1 / points.length);
+  const materialShade = .67 + .29*Math.max(0,dot(light,normal)) + .15*Math.max(0,dot(fillLight,normal));
+  byId.get(id).faces.push({ points, centroid, normal, color: palette[material], material, materialShade, line });
+}
+
+function connectRings(id, first, second, material, center, line) {
+  first.forEach((point, i) => {
+    const j = (i + 1) % first.length;
+    face(id, [point, first[j], second[j], second[i]], material, center, line);
+  });
+  face(id, first, material, center, line);
+  face(id, second, material, center, line);
+}
+
+function square(x, y, z, width, depth) {
+  return [[x-width/2,y,z-depth/2], [x+width/2,y,z-depth/2], [x+width/2,y,z+depth/2], [x-width/2,y,z+depth/2]];
+}
+
+function box(id, x, y, z, width, height, depth, material) {
+  connectRings(id, square(x,y-height/2,z,width,depth), square(x,y+height/2,z,width,depth), material, [x,y,z]);
+}
+
+function cylinder(id, a, b, radius, material, sides = 14, endRadius = radius) {
+  const axis = normalize(subtract(b, a));
+  const horizontal = normalize(cross(axis, Math.abs(axis[1]) > .9 ? [1,0,0] : [0,1,0]));
+  const vertical = cross(axis, horizontal);
+  const ring = (center, size) => Array.from({length: sides}, (_, index) => {
+    const angle = index * Math.PI * 2 / sides;
+    return add(center, add(scale(horizontal, Math.cos(angle)*size), scale(vertical, Math.sin(angle)*size)));
+  });
+  connectRings(id, ring(a,radius), ring(b,endRadius), material, scale(add(a,b),.5), .045);
+}
+
+function bolt(id,x,y,z,axis = [0,0,1]) {
+  cylinder(id,[x,y,z],add([x,y,z],scale(axis,.024)),.029,"hardware",6);
+}
+
+function ring(id,x,y,z,radius,metalRadius,material,segments = 18) {
+  for (let i=0;i<segments;i++) {
+    const a = i*2*Math.PI/segments, b = (i+1)*2*Math.PI/segments;
+    cylinder(id,[x+Math.cos(a)*radius,y,z+Math.sin(a)*radius],[x+Math.cos(b)*radius,y,z+Math.sin(b)*radius],metalRadius,material,5);
+  }
+}
+
+function bagSleeve(x,yLow,yHigh,radiusLow,radiusHigh,wall,material) {
+  const count = 32;
+  const at = (i,y,r) => [x+Math.cos(i*2*Math.PI/count)*r,y,Math.sin(i*2*Math.PI/count)*r];
+  const mid = (yLow+yHigh)/2;
+  for (let i=0;i<count;i++) {
+    const j = i+1;
+    const outer = [at(i,yLow,radiusLow),at(j,yLow,radiusLow),at(j,yHigh,radiusHigh),at(i,yHigh,radiusHigh)];
+    const inner = [at(i,yLow,radiusLow-wall),at(j,yLow,radiusLow-wall),at(j,yHigh,radiusHigh-wall),at(i,yHigh,radiusHigh-wall)];
+    face("filters",outer,material,[x,mid,0],.03);
+    face("filters",inner,"lining",at(i+.5,mid,radiusHigh+.03),.018);
+    face("filters",[outer[3],outer[2],inner[2],inner[3]],"textile",[x,yLow,0],.035);
+  }
+}
+
+const filterSample = createFilterDetail();
+
+let selected = byId.get("filters");
+let isolated = null;
+let filterView = "sample";
+let savedAssemblyCamera = null;
+let focusAmount = 1;
+let showLabels = true;
+let showReference = false;
+let width = 0;
+let height = 0;
+let pixelRatio = 1;
+let scheduled = false;
+let lastFrame = 0;
+let hitFaces = [];
+let frameOrigin;
+let frameFit;
+let noticeTimer;
+const distance = 15;
+const textureTile = document.createElement("canvas");
+textureTile.width = textureTile.height = 12;
+const textureContext = textureTile.getContext("2d");
+for (let i=0;i<12;i+=2) {
+  textureContext.fillStyle = i%4 === 0 ? "#664d2590" : "#fff6d860";
+  textureContext.fillRect(i,0,.5,12);
+  textureContext.fillRect(0,i,12,.5);
+}
+const clothPattern = context.createPattern(textureTile,"repeat");
+const shadedMaterials = new Set(["cream","creamEdge","orange","orangeEdge","red","iron","sheet","pipe","brushed","cabinet","motor","fabric","textile"]);
+
+function meshBounds(faces) {
+  const bounds = [[Infinity,Infinity,Infinity],[-Infinity,-Infinity,-Infinity]];
+  for (const item of faces) for (const point of item.points) for (let i=0;i<3;i++) {
+    bounds[0][i] = Math.min(bounds[0][i],point[i]);
+    bounds[1][i] = Math.max(bounds[1][i],point[i]);
+  }
+  const corners = [];
+  for (const [x] of bounds) for (const [,y] of bounds) for (const [,,z] of bounds) corners.push([x,y,z]);
+  return {center:scale(add(...bounds),.5),radius:Math.hypot(...subtract(bounds[1],bounds[0]))*.47,corners};
+}
+const sampleBounds = meshBounds(filterSample);
+
+const format = new Intl.NumberFormat("en-US");
+const showDimensions = spec => spec.dimensions.map(value => format.format(value)).join(" × ") + " mm";
+const showFlow = spec => spec.flow.map(value => format.format(value)).join("–") + " m³/h";
+
+function activateModel(spec) {
+  currentSpec = spec;
+  parts = allParts.filter(part => !part.powers || part.powers.includes(spec.power));
+  isolated = null;
+  savedAssemblyCamera = null;
+  showReference = false;
+  selected = byId.get("filters");
+  frameOrigin = undefined;
+  frameFit = undefined;
+  for (const part of allParts) {
+    part.faces = [];
+    part.progress = part.goal = 0;
+    part.label.hidden = true;
+    part.button.hidden = !parts.includes(part);
+  }
+  buildConfiguredModel(spec);
+  for (const part of parts) part.bounds = meshBounds(part.faces);
+  updateParameters();
+  switchTab("tab-parts");
+  updateDetails();
+  resetView();
+}
+
+function renderRows(target,rows) {
+  target.replaceChildren(...rows.map(([label,value]) => {
+    const row = document.createElement("div");
+    const term = document.createElement("dt");
+    const description = document.createElement("dd");
+    term.textContent = label;
+    description.textContent = value;
+    row.append(term,description);
+    return row;
+  }));
+}
+
+function updateParameters() {
+  const spec = currentSpec;
+  $("#envelope-power").textContent = `${spec.power} kW 规格`;
+  $("#envelope-dimensions").textContent = showDimensions(spec);
+  $("#part-count").textContent = `${parts.length} 个部件`;
+  $("#model-spec-title").textContent = `${spec.power} kW 设备参数`;
+  $("#model-note").textContent = spec.note;
+  renderRows($("#model-spec-list"),[
+    ["资料型号",spec.model],["外形尺寸",showDimensions(spec)],
+    ["处理风量",showFlow(spec)],["过滤面积",`${spec.filterArea} m²`],
+    ["滤袋",`Ø160 × ${spec.bagLength} mm，共 ${spec.bagCount} 条`],
+    ["设计风压","3,200–3,500 Pa"],["风机型号",spec.fan],["脉冲气源",`${spec.pulseAir} MPa`],
+    ["主风管风速",`${spec.mainDuctSpeed} m/s`],["箱体材料",spec.material],["配置说明",spec.configuration]
+  ]);
+  byId.get("housing").params = [["外形尺寸",showDimensions(spec)],["材料",spec.material],["结构","室外集中式"]];
+  byId.get("filters").params = [["滤袋规格",`Ø160 × ${spec.bagLength} mm`],["滤袋数量",`${spec.bagCount} 条`],["过滤面积",`${spec.filterArea} m²`]];
+  byId.get("pulse").params = [["电磁阀",`${spec.pulseValves} 只`],["喷吹气源",`${spec.pulseAir} MPa`],["清灰方式","脉冲喷吹"]];
+  byId.get("inlet").params = [["主风管设计风速",`${spec.mainDuctSpeed} m/s`],["运行方式","负压引风"]];
+  byId.get("fan").params = [["风机",spec.fan],["处理风量",showFlow(spec)],["风压","3,200–3,500 Pa"],["消音器规格",`${spec.silencer} mm`]];
+  byId.get("control").params = [["柜体规格",`${spec.power} kW`],["监测","压差监测、恒压控制"]];
+  for (const button of $("#model-options").children) {
+    button.setAttribute("aria-pressed",String(Number(button.dataset.power) === spec.power));
+  }
+}
+
+function resize() {
+  const bounds = canvas.getBoundingClientRect();
+  width = bounds.width;
+  height = bounds.height;
+  pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  requestDraw();
+}
+
+function requestDraw() {
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(draw);
+}
+
+function assemblyView(right,up) {
+  const corners = parts.flatMap((part) => part.bounds.corners.map((point) => add(point,part.shift)));
+  const limits = [0,1,2].map((axis) => {
+    const values = corners.map((point) => point[axis]);
+    return (Math.min(...values)+Math.max(...values))/2;
+  });
+  const local = corners.map((point) => subtract(point,limits));
+  const spanX = Math.max(...local.map((point) => Math.abs(dot(point,right))));
+  const spanY = Math.max(...local.map((point) => Math.abs(dot(point,up))));
+  return {center:limits,fit:Math.min(width*.408/spanX,height*(width<510?.340:.385)/spanY)};
+}
+
+function draw(time) {
+  scheduled = false;
+  if (!width || !height) return;
+  const dt = Math.min(50, lastFrame ? time - lastFrame : 16);
+  lastFrame = time;
+  const smooth = reducedMotion.matches ? 1 : 1 - Math.exp(-dt / 95);
+  focusAmount += (1-focusAmount)*smooth;
+  if (focusAmount > .998) focusAmount = 1;
+  for (const part of parts) {
+    part.progress += (part.goal - part.progress) * smooth;
+    if (Math.abs(part.goal - part.progress) < .002) part.progress = part.goal;
+    part.shift = scale(part.offset, part.progress);
+  }
+
+  const forward = [Math.sin(camera.yaw)*Math.cos(camera.pitch), Math.sin(camera.pitch), Math.cos(camera.yaw)*Math.cos(camera.pitch)];
+  const right = [Math.cos(camera.yaw), 0, -Math.sin(camera.yaw)];
+  const up = cross(forward, right);
+  const highlightDirection = normalize(add(forward,light));
+  const showSample = isolated?.id === "filters" && filterView === "sample";
+  const {center,fit} = assemblyView(right,up);
+  frameOrigin = frameOrigin ? add(frameOrigin,scale(subtract(center,frameOrigin),smooth)) : center;
+  frameFit = frameFit === undefined ? fit : frameFit+(fit-frameFit)*smooth;
+
+  const focusBounds = showSample ? sampleBounds : isolated?.bounds;
+  const origin = focusBounds ? focusBounds.center : frameOrigin;
+  const zoomIn = focusBounds ? .73 + focusAmount*.27 : 1;
+  const units = focusBounds
+    ? Math.min(width*.418,height*.325) / focusBounds.radius * zoomIn * camera.zoom
+    : frameFit * camera.zoom;
+  const eye = add(origin,scale(forward,distance));
+  const project = (point) => {
+    const local = subtract(point,origin);
+    const depth = dot(local,forward);
+    const perspective = distance / Math.max(1,distance - depth);
+    return [width*.50 + dot(local,right)*units*perspective, height*(focusBounds ? .495 : .472) - dot(local,up)*units*perspective, depth];
+  };
+
+  context.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  context.clearRect(0,0,width,height);
+  if (!isolated) paintFloor(project);
+  else paintDetailFloor(project,focusBounds);
+  const visibleFaces = [];
+  for (const part of isolated ? [isolated] : parts) {
+    if (!isolated && part.id === "filters" && part.progress < .02 && byId.get("housing").progress < .02) continue;
+    const shift = isolated ? [0,0,0] : part.shift;
+    for (const item of showSample ? filterSample : part.faces) {
+      const center = add(item.centroid,shift);
+      if (dot(item.normal,subtract(eye,center)) <= .003) continue;
+      const screen = item.points.map((point) => project(add(point,shift)));
+      visibleFaces.push({ item, screen, depth: dot(center,forward), part });
+    }
+  }
+  visibleFaces.sort((a,b) => a.depth-b.depth);
+  hitFaces = visibleFaces;
+  context.globalAlpha = isolated ? .58+.42*focusAmount : 1;
+  for (const { item, part, screen } of visibleFaces) {
+    const {normal,color,material,materialShade} = item;
+    const glow = isolated ? 0 : part.progress * (part === selected ? .70 : .32);
+    const woven = material === "fabric" || material === "textile";
+    const sheen = Math.max(0,dot(normal,highlightDirection)) ** (woven ? 9 : 21) * (woven ? .08 : .24);
+    const base = (factor) => {
+      const tint = [65,233,199];
+      return `rgb(${color.map((value,i) => Math.min(255,Math.round(value*materialShade*factor*(1-glow*.19)+tint[i]*glow*.30+sheen*116))).join(",")})`;
+    };
+    polygon(screen);
+    const yValues = screen.map((point) => point[1]);
+    const yTop = Math.min(...yValues);
+    const yBottom = Math.max(...yValues);
+    if (shadedMaterials.has(material) && yBottom-yTop>34 && (item.line>.15 || woven || material==="pipe")) {
+      const gradient = context.createLinearGradient(0,yTop,0,yBottom);
+      gradient.addColorStop(0,base(1.05));
+      gradient.addColorStop(.42,base(1));
+      gradient.addColorStop(1,base(.85));
+      context.fillStyle = gradient;
+    } else context.fillStyle = base(1);
+    context.fill();
+    if (woven && isolated && yBottom-yTop>16) {
+      const opacity = context.globalAlpha;
+      context.globalAlpha = opacity*.19;
+      context.fillStyle = clothPattern;
+      context.fill();
+      context.globalAlpha = opacity;
+    }
+    if (glow > .025) {
+      context.strokeStyle = `rgba(133,255,224,${glow*.55})`;
+      context.lineWidth = 1;
+      context.shadowColor = "#63ffce";
+      context.shadowBlur = glow*10;
+      context.stroke();
+      context.shadowBlur = 0;
+    } else if (item.line === 0) {
+      context.strokeStyle = context.fillStyle;
+      context.lineWidth = .64;
+      context.stroke();
+    } else {
+      context.strokeStyle = `rgba(17,37,48,${item.line})`;
+      context.lineWidth = .55;
+      context.stroke();
+    }
+  }
+  context.globalAlpha = 1;
+  paintLabels(project);
+  if (focusAmount < 1 || parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
+}
+
+function polygon(screen) {
+  context.beginPath();
+  context.moveTo(screen[0][0],screen[0][1]);
+  for (const point of screen.slice(1)) context.lineTo(point[0],point[1]);
+  context.closePath();
+}
+
+function drawLine(a,b) {
+  context.beginPath();
+  context.moveTo(a[0],a[1]);
+  context.lineTo(b[0],b[1]);
+  context.stroke();
+}
+
+function paintFloor(project) {
+  const center = project([0,0,0]);
+  const extent = Math.min(width*.49,height*.48)*camera.zoom;
+  const glow = context.createRadialGradient(center[0],center[1]-6,0,center[0],center[1]-6,extent);
+  glow.addColorStop(0,"#4d75834b");
+  glow.addColorStop(1,"#456b7c00");
+  context.fillStyle = glow;
+  context.fillRect(0,0,width,height);
+  context.lineWidth = .75;
+  for (let i=-6;i<=6;i++) {
+    context.strokeStyle = i === 0 ? "#60998d66" : "#7097aa38";
+    drawLine(project([i,-.035,-4]),project([i,-.035,4]));
+    drawLine(project([-6,-.035,i*.67]),project([6,-.035,i*.67]));
+  }
+  const shadow = context.createRadialGradient(0,0,0,0,0,1);
+  shadow.addColorStop(0,"#030a13e0");
+  shadow.addColorStop(.54,"#07142283");
+  shadow.addColorStop(1,"#020b1400");
+  context.save();
+  context.translate(center[0],center[1]);
+  context.scale(extent*.87,extent*.24);
+  context.fillStyle = shadow;
+  context.fillRect(-1,-1,2,2);
+  context.restore();
+  const halfLength = currentSpec.dimensions[1]/2000;
+  for (const x of [-halfLength,0,halfLength]) {
+    for (const z of [-1.25,1.25]) {
+      const anchor = project([x,.01,z]);
+      const size = extent*.12;
+      const contact = context.createRadialGradient(anchor[0],anchor[1],0,anchor[0],anchor[1],size);
+      contact.addColorStop(0,"#060f1bb0");
+      contact.addColorStop(1,"#060f1b00");
+      context.fillStyle = contact;
+      context.fillRect(anchor[0]-size,anchor[1]-size,size*2,size*2);
+    }
+  }
+}
+
+function paintDetailFloor(project,bounds) {
+  const [x,y,z] = bounds.center;
+  const center = project([x,y-bounds.radius*.86,z]);
+  const extent = Math.min(width*.37,height*.25) * Math.min(camera.zoom,1.55);
+  context.save();
+  context.translate(center[0],center[1]);
+  context.scale(extent,extent*.30);
+  const glow = context.createRadialGradient(0,0,0,0,0,1);
+  glow.addColorStop(0,"#091420bf");
+  glow.addColorStop(1,"#09142000");
+  context.fillStyle = glow;
+  context.fillRect(-1,-1,2,2);
+  context.restore();
+}
+
+function paintLabels(project) {
+  for (const label of labelFilterSample) label.element.hidden = true;
+  if (isolated) {
+    for (const part of parts) part.label.hidden = true;
+    if (showLabels && isolated.id === "filters" && filterView === "sample") {
+      const [bag,cage] = labelFilterSample.map((label) => project(label.anchor));
+      for (const [index,label] of labelFilterSample.entries()) {
+        const [x,y] = index === 0 ? bag : cage;
+        const side = Math.abs(bag[0]-cage[0]) < 22 ? (index === 0 ? -1 : 1) : (x<width*.50 ? -1 : 1);
+        const left = clamp(x+side*34,27,width-27);
+        if (y < 68 || y > height-100 || x<0 || x>width) continue;
+        label.element.hidden = false;
+        label.element.style.left = `${left}px`;
+        label.element.style.top = `${y}px`;
+        context.strokeStyle = "#b9e1d6aa";
+        context.lineWidth = 1;
+        drawLine([x,y],[left,y]);
+      }
+    }
+    return;
+  }
+  const mobile = width < 510;
+  const labelParts = [selected, ...parts.filter((part) => part !== selected)];
+  const visible = [];
+  const callouts = mobile ? ["housing","pulse","fan"] : ["housing","pulse","hopper","fan","support"];
+  for (const part of labelParts) {
+    const internalFilter = part.id === "filters" && byId.get("housing").progress < .4 && part.progress < .4;
+    let show = showLabels && !internalFilter && (part === selected || part.progress > .52 || callouts.includes(part.id));
+    const anchor = project(add(part.anchor,part.shift));
+    let x = anchor[0] + (anchor[0] < width*.53 ? -1 : 1)*(mobile ? 35 : 61);
+    let y = anchor[1] + (part.id === "pulse" || part.id === "plate" ? -17 : part.id === "inlet" ? -34 : 2);
+    const labelWidth = part.name.length*(mobile ? 12 : 13)+19;
+    if (show) {
+      x = clamp(x,labelWidth/2+7,width-labelWidth/2-7);
+      if (anchor[0] < 0 || anchor[0] > width || anchor[1] < 27 || anchor[1] > height-83) show = false;
+      for (let i=0; show && i<visible.length; i++) {
+        const other = visible[i];
+        if (Math.abs(x-other.x)<(labelWidth+other.w)/2+4 && Math.abs(y-other.y)<28) {
+          if (y-30>63) y -= 30;
+          else show = false;
+        }
+      }
+      if (y < 61 || y > height-98 || (mobile && visible.length >= 5)) show = false;
+    }
+    part.label.hidden = !show;
+    part.label.classList.toggle("active",part === selected);
+    if (!show) continue;
+    visible.push({x,y,w:labelWidth});
+    part.label.style.left = `${x}px`;
+    part.label.style.top = `${y}px`;
+    context.strokeStyle = part === selected ? "#7ae8cb" : "#9cb6c6a6";
+    context.lineWidth = 1;
+    drawLine(anchor,[x,y]);
+    context.fillStyle = context.strokeStyle;
+    context.beginPath();
+    context.arc(anchor[0],anchor[1],2.4,0,2*Math.PI);
+    context.fill();
+  }
+}
+
+function contains(point, polygonPoints) {
+  let inside = false;
+  for (let i=0,j=polygonPoints.length-1;i<polygonPoints.length;j=i++) {
+    const [xa,ya] = polygonPoints[i];
+    const [xb,yb] = polygonPoints[j];
+    if ((ya > point[1]) !== (yb > point[1]) && point[0] < (xb-xa)*(point[1]-ya)/(yb-ya)+xa) inside = !inside;
+  }
+  return inside;
+}
+
+function switchTab(id, focus = false) {
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    const active = tab.id === id;
+    tab.setAttribute("aria-selected",String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+    if (active && focus) tab.focus();
+  }
+}
+
+function revealStage() {
+  const stage = $("#stage");
+  const {top,bottom} = stage.getBoundingClientRect();
+  if (top >= 0 && bottom <= window.innerHeight) return;
+  if (window.innerWidth <= 790 || bottom <= 0 || top >= window.innerHeight) {
+    stage.scrollIntoView({block:"start",behavior:reducedMotion.matches ? "instant" : "smooth"});
+  }
+}
+
+function focusPart(part) {
+  showReference = false;
+  if (!isolated) savedAssemblyCamera = { ...camera };
+  if (isolated !== part) {
+    isolated = part;
+    filterView = "sample";
+    focusAmount = reducedMotion.matches ? 1 : 0;
+    resetView();
+  }
+  selected = part;
+  switchTab("tab-parts");
+  updateDetails();
+  revealStage();
+  announce("正在查看：" + part.name);
+  requestDraw();
+}
+
+function returnAssembly() {
+  if (!isolated) return;
+  isolated = null;
+  if (savedAssemblyCamera) Object.assign(camera,savedAssemblyCamera);
+  savedAssemblyCamera = null;
+  updateDetails();
+  requestDraw();
+}
+
+function toggleSelectedPart() {
+  showReference = false;
+  returnAssembly();
+  selected.goal = selected.goal ? 0 : 1;
+  updateDetails();
+  revealStage();
+  announce(selected.name + (selected.goal ? "已展开" : "已复位"));
+  requestDraw();
+}
+
+function setFilterView(view) {
+  if (filterView === view) return;
+  filterView = view;
+  focusAmount = reducedMotion.matches ? 1 : 0;
+  resetView();
+  updateDetails();
+}
+
+function updateDetails() {
+  $("#part-category").textContent = selected.category;
+  $("#part-title").textContent = selected.name;
+  $("#part-description").textContent = selected.description;
+  renderRows($("#part-params"),selected.params);
+  for (const part of parts) part.button.setAttribute("aria-current",String(part === selected));
+  $("#focus-part").textContent = isolated ? "返回整机" : "单独放大";
+  $("#focus-part").setAttribute("aria-pressed",String(Boolean(isolated)));
+  $("#part-action").textContent = selected.goal ? "复位此部件" : "拆解此部件";
+  $("#part-action").setAttribute("aria-pressed",String(Boolean(selected.goal)));
+  const expanded = parts.every((part) => part.goal === 1);
+  $("#explode").setAttribute("aria-pressed",String(expanded));
+  $("#explode span").textContent = expanded ? "收拢整机" : "展开整机";
+  $("#stage").classList.toggle("is-inspecting",Boolean(isolated));
+  $("#envelope-caption").hidden = expanded;
+  $("#view-mode").textContent = showReference ? "配色参考" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
+  $("#reference-toggle").textContent = showReference ? "返回 3D" : "配色参考";
+  $("#reference-toggle").setAttribute("aria-pressed",String(showReference));
+  $("#photo-reference").hidden = !showReference;
+  $("#stage").classList.toggle("is-reference",showReference);
+  canvas.tabIndex = showReference ? -1 : 0;
+  $("#focus-caption").hidden = !isolated;
+  $("#focus-title").textContent = isolated?.name ?? "";
+  $("#explode").hidden = $("#assemble").hidden = Boolean(isolated);
+  $("#return-assembly").hidden = !isolated;
+  $("#filter-views").hidden = isolated?.id !== "filters";
+  $("#sample-view").setAttribute("aria-pressed",String(filterView === "sample"));
+  $("#bank-view").setAttribute("aria-pressed",String(filterView === "bank"));
+  $("#interaction-note").classList.toggle("is-inspecting",Boolean(isolated));
+}
+
+function setAssembly(open) {
+  for (const part of parts) part.goal = open ? 1 : 0;
+  updateDetails();
+  announce(open ? "已展开整机" : "整机已复位");
+  requestDraw();
+}
+
+function announce(message) {
+  clearTimeout(noticeTimer);
+  $("#notice").textContent = message;
+  noticeTimer = setTimeout(() => { $("#notice").textContent = ""; },1700);
+}
+
+function resetView() {
+  Object.assign(camera,isolated?.id === "filters" && filterView === "sample"
+    ? { yaw:.24,pitch:.16,zoom:1 } : cameraHome);
+  requestDraw();
+}
+
+function zoom(factor) {
+  camera.zoom = clamp(camera.zoom*factor,.62,2.55);
+  requestDraw();
+}
+
+function rotate(dx,dy) {
+  camera.yaw += dx*.011;
+  camera.pitch = clamp(camera.pitch+dy*.0105,-1.52,1.52);
+  requestDraw();
+}
+
+const pointers = new Map();
+let isGesture = false;
+let totalMotion = 0;
+const pinchDistance = () => {
+  const [a,b] = [...pointers.values()];
+  return Math.hypot(a.x-b.x,a.y-b.y);
+};
+
+canvas.addEventListener("pointerdown",(event) => {
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  if (!pointers.size) {
+    totalMotion = 0;
+    isGesture = false;
+  }
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  canvas.setPointerCapture(event.pointerId);
+  if (pointers.size > 1) isGesture = true;
+});
+canvas.addEventListener("pointermove",(event) => {
+  const previous = pointers.get(event.pointerId);
+  if (!previous) return;
+  const distanceBefore = pointers.size > 1 ? pinchDistance() : 0;
+  const dx = event.clientX-previous.x;
+  const dy = event.clientY-previous.y;
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  totalMotion += Math.hypot(dx,dy);
+  if (pointers.size > 1) {
+    if (distanceBefore > 4) zoom(pinchDistance()/distanceBefore);
+  } else if (totalMotion > 4) rotate(dx,dy);
+});
+canvas.addEventListener("pointerup",(event) => {
+  const wasTracked = pointers.delete(event.pointerId);
+  if (!wasTracked || isGesture || totalMotion > 5 || isolated) return;
+  const bounds = canvas.getBoundingClientRect();
+  const cursor = [event.clientX-bounds.left,event.clientY-bounds.top];
+  for (let i=hitFaces.length-1;i>=0;i--) {
+    if (!contains(cursor,hitFaces[i].screen)) continue;
+    focusPart(hitFaces[i].part);
+    return;
+  }
+});
+for (const type of ["pointercancel","lostpointercapture"]) {
+  canvas.addEventListener(type,(event) => pointers.delete(event.pointerId));
+}
+canvas.addEventListener("wheel",(event) => {
+  event.preventDefault();
+  const delta = event.deltaY*(event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);
+  zoom(Math.exp(clamp(-delta*.0015,-.4,.4)));
+},{passive:false});
+canvas.addEventListener("keydown",(event) => {
+  const actions = {
+    ArrowLeft: () => rotate(-17,0), ArrowRight: () => rotate(17,0),
+    ArrowUp: () => rotate(0,17), ArrowDown: () => rotate(0,-17),
+    "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1/1.15),
+    Home: resetView
+  };
+  if (!actions[event.key]) return;
+  event.preventDefault();
+  actions[event.key]();
+});
+document.addEventListener("keydown",(event) => {
+  if (event.key === "Escape" && isolated) returnAssembly();
+});
+
+for (const tab of document.querySelectorAll('[role="tab"]')) {
+  tab.onclick = () => switchTab(tab.id);
+  tab.addEventListener("keydown",(event) => {
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const index = tabs.indexOf(tab);
+    const next = ({
+      ArrowRight: (index+1)%tabs.length, ArrowLeft: (index+tabs.length-1)%tabs.length,
+      Home: 0, End: tabs.length-1
+    })[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    switchTab(tabs[next].id,true);
+  });
+}
+$("#labels-toggle").onclick = () => {
+  showLabels = !showLabels;
+  $("#labels-toggle").setAttribute("aria-pressed",String(showLabels));
+  requestDraw();
+};
+$("#reference-toggle").onclick = () => {
+  showReference = !showReference;
+  updateDetails();
+  if (!showReference) requestDraw();
+};
+$("#focus-part").onclick = () => {
+  if (isolated) {
+    returnAssembly();
+    revealStage();
+  } else focusPart(selected);
+};
+$("#return-assembly").onclick = returnAssembly;
+$("#part-action").onclick = toggleSelectedPart;
+$("#sample-view").onclick = () => setFilterView("sample");
+$("#bank-view").onclick = () => setFilterView("bank");
+$("#explode").onclick = () => setAssembly(!parts.every((part) => part.goal));
+$("#assemble").onclick = () => { setAssembly(false); resetView(); };
+$("#zoom-in").onclick = () => zoom(1.17);
+$("#zoom-out").onclick = () => zoom(1/1.17);
+$("#reset-view").onclick = resetView;
+
+const share = $("#share");
+const isLocal = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+share.hidden = location.protocol !== "https:" || isLocal;
+share.onclick = async () => {
+  const url = new URL("./",location.href).href;
+  try {
+    if (navigator.share) await navigator.share({title:document.title,url});
+    else {
+      await navigator.clipboard.writeText(url);
+      announce("链接已复制");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") window.prompt("复制展示链接",url);
+  }
+};
+
+for (const spec of specifications) {
+  const button = document.createElement("button");
+  const power = document.createElement("strong");
+  const flow = document.createElement("small");
+  button.type = "button";
+  button.dataset.power = String(spec.power);
+  power.textContent = `${spec.power} kW`;
+  flow.textContent = showFlow(spec);
+  button.append(power,flow);
+  button.onclick = () => activateModel(spec);
+  $("#model-options").append(button);
+}
+activateModel(currentSpec);
+new ResizeObserver(resize).observe(canvas);
+resize();
