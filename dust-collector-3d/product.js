@@ -205,6 +205,8 @@ let isolated = null;
 let filterView = "sample";
 let savedAssemblyCamera = null;
 let focusAmount = 1;
+let spread = 0;
+let explodedHitAreas = [];
 let showLabels = true;
 let width = 0;
 let height = 0;
@@ -299,6 +301,8 @@ function activateModel(spec) {
   isolated = null;
   savedAssemblyCamera = null;
   selected = byId.get("filters");
+  spread = 0;
+  explodedHitAreas = [];
   frameOrigin = undefined;
   frameFit = undefined;
   for (const part of allParts) {
@@ -383,6 +387,75 @@ function assemblyView(right,up) {
   return {center:limits,fit:Math.min(width*(width<725?.408:.369)/spanX,height*(width<510?.340:.385)/spanY)};
 }
 
+function isFullyExpanded() {
+  return parts.every(part => part.goal === 1);
+}
+
+function layoutExplodedParts(right,up) {
+  // Pack the modules in the viewing plane using their projected bounds at this angle.
+  const narrow = width < 510;
+  const margin = narrow ? 8 : 24;
+  const gap = narrow ? 7 : 14;
+  const labelSpace = 38;
+  const availableWidth = width-2*margin;
+  const top = 66;
+  const bottom = height-90;
+  const groups = [
+    ["fan", "inlet", "isolation", "spark"],
+    ["plate", "housing", "hopper", "airlock"],
+    ["pulse", "filters"],
+    ["support", "vent"]
+  ];
+  if (narrow) {
+    groups[2].push("control", "crusher");
+    groups[3].push("monitor", "ground");
+  } else {
+    groups.push(["control", "monitor", "ground", "crusher"]);
+  }
+  const columns = groups.map(ids => {
+    const entries = ids.map(id => byId.get(id)).filter(part => parts.includes(part)).map(part => {
+      const {center,corners} = part.bounds;
+      const halfWidth = Math.max(...corners.map(point => Math.abs(dot(subtract(point,center),right))));
+      const halfHeight = Math.max(...corners.map(point => Math.abs(dot(subtract(point,center),up))));
+      return {part,halfWidth,halfHeight};
+    });
+    const span = Math.max(...entries.map(entry => 2*entry.halfWidth));
+    const stack = entries.reduce((sum,entry) => sum+2*entry.halfHeight,0);
+    return {entries,span,stack};
+  });
+  const minWidth = Math.min(narrow ? 72 : 108,availableWidth/columns.length);
+  const columnWidth = (column,fit) => Math.max(minWidth,column.span*fit+2*gap);
+  const totalWidth = fit => columns.reduce((sum,column) => sum+columnWidth(column,fit),0);
+  let fit = Math.max(1,Math.min(...columns.map(({entries,stack}) => (bottom-top-entries.length*labelSpace)/stack)));
+  if (totalWidth(fit)>availableWidth) {
+    let lower = 0;
+    for (let i=0; i<14; i++) {
+      const middle = (lower+fit)*.5;
+      if (totalWidth(middle)>availableWidth) fit=middle;
+      else lower=middle;
+    }
+    fit=lower;
+  }
+  const centerY = (top+bottom)*.5;
+  const slots = new Map();
+  let left = -totalWidth(fit)*.5;
+  for (const column of columns) {
+    const cellWidth = columnWidth(column,fit);
+    const x = left+cellWidth*.5;
+    let y = -(column.stack*fit+column.entries.length*labelSpace)*.5;
+    for (const {part,halfWidth,halfHeight} of column.entries) {
+      const center = y+halfHeight*fit;
+      slots.set(part,{
+        x, y:center, halfWidth:halfWidth*fit, halfHeight:halfHeight*fit,
+        labelY:y+2*halfHeight*fit+labelSpace*.5, labelWidth:cellWidth-4
+      });
+      y += 2*halfHeight*fit+labelSpace;
+    }
+    left += cellWidth;
+  }
+  return {fit,centerY,slots};
+}
+
 function draw(time) {
   scheduled = false;
   if (!width || !height) return;
@@ -404,6 +477,9 @@ function draw(time) {
     if (Math.abs(part.goal - part.progress) < .002) part.progress = part.goal;
     part.shift = scale(part.offset, part.progress);
   }
+  const spreadGoal = Number(isFullyExpanded());
+  spread += (spreadGoal-spread)*smooth;
+  if (Math.abs(spreadGoal-spread)<.002) spread=spreadGoal;
 
   const forward = [Math.sin(camera.yaw)*Math.cos(camera.pitch), Math.sin(camera.pitch), Math.cos(camera.yaw)*Math.cos(camera.pitch)];
   const right = [Math.cos(camera.yaw), 0, -Math.sin(camera.yaw)];
@@ -417,18 +493,28 @@ function draw(time) {
   const focusBounds = showSample ? sampleBounds : fanCloseup ? fanBounds : cabinetCloseup ? cabinetBounds : isolated?.bounds;
   const origin = focusBounds ? focusBounds.center : frameOrigin;
   const zoomIn = focusBounds ? .73 + focusAmount*.27 : 1;
+  const spreadAmount = isolated ? 0 : spread;
+  const layout = spreadAmount ? layoutExplodedParts(right,up) : null;
+  if (layout) {
+    const inverseFit = 1/layout.fit;
+    for (const [part,{x,y}] of layout.slots) {
+      const destination = add(origin,add(scale(right,x*inverseFit),scale(up,-y*inverseFit)));
+      part.shift = add(scale(part.shift,1-spreadAmount),scale(subtract(destination,part.bounds.center),spreadAmount));
+    }
+  }
   const units = focusBounds
     ? Math.min(width*.418,height*.325) / focusBounds.radius * zoomIn * camera.zoom
-    : frameFit * camera.zoom;
-  const eye = add(origin,scale(forward,distance));
+    : (layout ? frameFit+(layout.fit-frameFit)*spreadAmount : frameFit)*camera.zoom;
+  const eye = add(origin,scale(forward,distance/Math.max(.000001,1-spreadAmount)));
+  const centerY = focusBounds ? height*.495 : layout ? height*.472+(layout.centerY-height*.472)*spreadAmount : height*.472;
   const zero = [0,0,0];
   const project = (point,shift = zero) => {
     const x = point[0]+shift[0]-origin[0], y = point[1]+shift[1]-origin[1], z = point[2]+shift[2]-origin[2];
     const depth = x*forward[0]+y*forward[1]+z*forward[2];
-    const perspective = distance / Math.max(1,distance - depth);
+    const perspective = distance / Math.max(1,distance-depth*(1-spreadAmount));
     return [
       width*.50+(x*right[0]+z*right[2])*units*perspective,
-      height*(focusBounds ? .495 : .472)-(x*up[0]+y*up[1]+z*up[2])*units*perspective,
+      centerY-(x*up[0]+y*up[1]+z*up[2])*units*perspective,
       depth
     ];
   };
@@ -437,7 +523,11 @@ function draw(time) {
   context.clearRect(0,0,width,height);
   if (isolated) paintDetailFloor(project,focusBounds);
   else {
-    paintFloor(project);
+    if (spreadAmount<1) {
+      context.globalAlpha=1-spreadAmount;
+      paintFloor(project);
+      context.globalAlpha=1;
+    }
     paintPartGlows(project);
   }
   const visibleFaces = [];
@@ -447,7 +537,7 @@ function draw(time) {
     const shift = isolated ? zero : part.shift;
     const glow = isolated ? 0 : part.progress*(part === selected ? .70 : .32);
     if (part.tubes && !showSample) {
-      queueBags(visibleFaces,part,project,shift,units,glow);
+      queueBags(visibleFaces,part,project,shift,units,glow,1-spreadAmount);
       continue;
     }
     const offsetEye = subtract(eye,shift);
@@ -519,10 +609,14 @@ function draw(time) {
   }
   context.globalAlpha = 1;
   if (cabinetCloseup) paintCabinetIndicators(project,eye);
-  paintLabels(project);
+  explodedHitAreas = spreadAmount===1 ? [...layout.slots].map(([part,slot]) => ({
+    part, x:width*.5+slot.x*camera.zoom, y:layout.centerY+slot.y*camera.zoom,
+    halfWidth:slot.halfWidth*camera.zoom, halfHeight:slot.halfHeight*camera.zoom
+  })) : [];
+  paintLabels(project,layout,spreadAmount);
   synchronizeOperationView(project);
   if (focusAmount < 1 || (fanCloseup && inspection.fanSpinning) || (cabinetCloseup && inspection.doorAngle!==doorGoal) ||
-      parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
+      spread!==spreadGoal || parts.some((part) => part.goal !== part.progress) || Math.abs(frameFit-fit)>.08 || Math.hypot(...subtract(center,frameOrigin))>.007) requestDraw();
   else lastFrame = 0;
 }
 
@@ -555,12 +649,12 @@ function surfaceColor(color,shade,glow,sheen) {
   return `rgb(${r},${g},${b})`;
 }
 
-function queueBags(queue,part,project,shift,units,glow) {
+function queueBags(queue,part,project,shift,units,glow,perspectiveAmount) {
   for (const tube of part.tubes) {
     const top = project(tube.top,shift);
     const bottom = project(tube.bottom,shift);
     const depth = (top[2]+bottom[2])/2;
-    const radius = tube.radius*units*distance/Math.max(1,distance-depth);
+    const radius = tube.radius*units*distance/Math.max(1,distance-depth*perspectiveAmount);
     if (Math.max(top[0],bottom[0])+radius<0 || Math.min(top[0],bottom[0])-radius>width ||
         Math.max(top[1],bottom[1])+radius<0 || Math.min(top[1],bottom[1])-radius>height) continue;
     const dx = bottom[0]-top[0], dy = bottom[1]-top[1];
@@ -673,7 +767,7 @@ function paintDetailFloor(project,bounds) {
   context.restore();
 }
 
-function paintLabels(project) {
+function paintLabels(project,layout,spreadAmount) {
   for (const detail of Object.values(componentLabels).flat()) detail.element.hidden=true;
   if (operation.enabled) return;
   if (isolated) {
@@ -714,13 +808,28 @@ function paintLabels(project) {
     return;
   }
   for (const label of labelFilterSample) label.element.hidden = true;
-  if (!showLabels) {
+  if (!showLabels || (spreadAmount>0 && spreadAmount<1)) {
     for(const part of parts)part.label.hidden=true;
     return;
   }
   const entries = visibleLabels(project);
   const displayed = new Set(entries.map(({part}) => part));
   for (const part of parts) part.label.hidden = !displayed.has(part);
+  if (layout) {
+    for (const {part} of entries) {
+      const slot = layout.slots.get(part);
+      const x = width*.5+slot.x*camera.zoom;
+      const y = layout.centerY+slot.labelY*camera.zoom;
+      if (x<22 || x>width-22 || y<64 || y>height-87) {
+        part.label.hidden=true;
+        continue;
+      }
+      part.label.style.setProperty("--slot-width",`${Math.min(slot.labelWidth,2*Math.min(x,width-x)-4)}px`);
+      part.label.classList.toggle("active",part===selected);
+      positionLabel(part.label,x,y);
+    }
+    return;
+  }
   entries.sort((a,b) => a.anchor[0] - b.anchor[0]);
   const partition=Math.ceil(entries.length/2);
   paintLabelColumn(entries.slice(0,partition),false);
@@ -899,10 +1008,12 @@ function updateDetails() {
   $("#focus-part").setAttribute("aria-pressed",String(Boolean(isolated)));
   $("#part-action").textContent = selected.goal ? "复位此部件" : "拆解此部件";
   $("#part-action").setAttribute("aria-pressed",String(Boolean(selected.goal)));
-  const expanded = parts.every((part) => part.goal === 1);
+  const expanded = isFullyExpanded();
   $("#explode").setAttribute("aria-pressed",String(expanded));
   $("#explode span").textContent = expanded ? "收拢整机" : "展开整机";
   $("#stage").classList.toggle("is-inspecting",Boolean(isolated));
+  $("#stage").classList.toggle("is-exploded",expanded && !isolated);
+  if (expanded && !isolated) camera.zoom=Math.max(1,camera.zoom);
   $("#envelope-caption").hidden = expanded || operation.enabled;
   $("#view-mode").textContent = operation.enabled ? "工作原理" : isolated ? "独立查看" : expanded ? "整机拆解视图" : "整机视图";
   $("#focus-caption").hidden = !isolated;
@@ -919,6 +1030,7 @@ function updateDetails() {
 
 function setAssembly(open) {
   stopOperation();
+  if (open) camera.zoom=1;
   for (const part of parts) part.goal = open ? 1 : 0;
   updateDetails();
   announce(open ? "已展开整机" : "整机已复位");
@@ -942,7 +1054,7 @@ function resetView() {
 }
 
 function zoom(factor) {
-  camera.zoom = clamp(camera.zoom*factor,.62,2.55);
+  camera.zoom = clamp(camera.zoom*factor,!isolated && isFullyExpanded() ? 1 : .62,2.55);
   requestDraw();
 }
 
@@ -992,6 +1104,8 @@ canvas.addEventListener("pointerup",(event) => {
     focusPart(hitFaces[i].part);
     return;
   }
+  const near = explodedHitAreas.find(area => Math.abs(cursor[0]-area.x)<area.halfWidth+5 && Math.abs(cursor[1]-area.y)<area.halfHeight+5);
+  if (near) focusPart(near.part);
 });
 for (const type of ["pointercancel","lostpointercapture"]) {
   canvas.addEventListener(type,(event) => pointers.delete(event.pointerId));
@@ -1046,7 +1160,7 @@ $("#return-assembly").onclick = returnAssembly;
 $("#part-action").onclick = toggleSelectedPart;
 $("#sample-view").onclick = () => setFilterView("sample");
 $("#bank-view").onclick = () => setFilterView("bank");
-$("#explode").onclick = () => setAssembly(!parts.every((part) => part.goal));
+$("#explode").onclick = () => setAssembly(!isFullyExpanded());
 $("#assemble").onclick = () => { setAssembly(false); resetView(); };
 $("#zoom-in").onclick = () => zoom(1.17);
 $("#zoom-out").onclick = () => zoom(1/1.17);
