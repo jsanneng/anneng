@@ -34,9 +34,9 @@ const allParts = [
   { id: "platform", name: "检修平台与爬梯", category: "主体结构",
     description: "红色护笼爬梯通往机身正面的橙色检修平台。",
     params: [["结构配置", "护栏平台与护笼爬梯"], ["平台标高 · mm", "待详图确认"]] },
-  { id: "crusher", name: "在线粉碎机", category: "回收配套", anchor: [-3,1,.2], powers:[90],
-    description: "资料列为 90 kW 除尘系统的配套设备，用于在线粉碎回收。",
-    params: [["设备型号", "ANFS-400-22KW"], ["配套电机功率", "22 kW"], ["数量", "1 套"]] },
+  { id: "crusher", name: "在线粉碎机", category: "回收配套示意", anchor: [-3,1,.2], powers:[90],
+    description: "模型展示在线粉碎回收的可选配套。实际供货范围按项目确认。",
+    params: [["机型与电机功率", "按项目选配"]] },
   { id:"isolation", name:"隔爆阀", category:"安全防护示意", safety:true,
     description:"在相应风管上设置隔爆装置时，其作用是限制爆炸火焰和压力向相连系统传播。隔爆应与适用的控爆措施共同设计。",
     params:[["展示内容","隔爆阀外形与管路关系"],["项目核定","适用类型、选型及联锁"]] },
@@ -337,20 +337,25 @@ function updateParameters() {
   $("#envelope-dimensions").textContent = showDimensions(spec);
   $("#part-count").textContent = `${parts.filter(part=>!part.safety).length} 个部件`;
   $("#model-spec-title").textContent = `${spec.power} kW 设备参数`;
-  $("#model-note").textContent = spec.note;
+  $("#model-note").textContent = spec.note ?? "";
+  $("#model-note").hidden = !spec.note;
+  const pipeSizes = spec.ductDiameters.map(diameter => `Ø${diameter}`).join(" / ") + " mm";
+  const silencer = `Ø${spec.silencerDiameter} × 1500 mm`;
+  const fanSpeed = `${format.format(spec.fanSpeed)} r/min`;
   renderRows($("#model-spec-list"),[
     ["资料型号",spec.model],["外形尺寸",showDimensions(spec)],
     ["处理风量",showFlow(spec)],["过滤面积",`${spec.filterArea} m²`],
     ["滤袋",`Ø160 × ${spec.bagLength} mm，共 ${spec.bagCount} 条`],
-    ["设计风压","3,200–3,500 Pa"],["风机型号",spec.fan],["脉冲气源",`${spec.pulseAir} MPa`],
-    ["主风管风速",`${spec.mainDuctSpeed} m/s`],["箱体材料",spec.material],["配置说明",spec.configuration]
+    ["设计风压","3,200–3,500 Pa"],["风机型号",spec.fan],["电机标注",spec.motor],["风机转速",fanSpeed],
+    ["脉冲气源",`${spec.pulseAir} MPa`],["吸口风速",`${spec.suctionSpeed} m/s`],["主风管风速",`${spec.mainDuctSpeed} m/s`],
+    ["管道规格",pipeSizes],["消音器规格",silencer],["箱体材料",spec.material],["配置说明",spec.configuration]
   ]);
   byId.get("housing").params = [["外形尺寸",showDimensions(spec)],["材料",spec.material],["结构","室外集中式"]];
-  byId.get("filters").params = [["滤袋规格",`Ø160 × ${spec.bagLength} mm`],["滤袋数量",`${spec.bagCount} 条`],["过滤面积",`${spec.filterArea} m²`]];
-  byId.get("pulse").params = [["电磁阀",`${spec.pulseValves} 只`],["喷吹气源",`${spec.pulseAir} MPa`],["清灰方式","脉冲喷吹"]];
-  byId.get("inlet").params = [["主风管设计风速",`${spec.mainDuctSpeed} m/s`],["运行方式","负压引风"]];
+  byId.get("filters").params = [["滤袋规格",`Ø160 × ${spec.bagLength} mm`],["袋笼规格",`Ø150 × ${spec.bagLength} mm`],["滤袋数量",`${spec.bagCount} 条`],["过滤面积",`${spec.filterArea} m²`]];
+  byId.get("pulse").params = [["电磁阀",`1 寸，共 ${spec.pulseValves} 只`],["脉冲控制仪",spec.pulseController],["喷吹气源",`${spec.pulseAir} MPa`],["清灰方式","脉冲喷吹"]];
+  byId.get("inlet").params = [["吸口设计风速",`${spec.suctionSpeed} m/s`],["主风管设计风速",`${spec.mainDuctSpeed} m/s`],["管道规格",pipeSizes],["运行方式","负压引风"]];
   byId.get("filters").params.push(["涉爆工况","适用的阻燃防静电滤料须按项目选定"]);
-  byId.get("fan").params = [["风机",spec.fan],["处理风量",showFlow(spec)],["风压","3,200–3,500 Pa"],["消音器规格",`${spec.silencer} mm`]];
+  byId.get("fan").params = [["风机",spec.fan],["电机标注",spec.motor],["转速",fanSpeed],["处理风量",showFlow(spec)],["风压","3,200–3,500 Pa"],["消音器规格",silencer]];
   byId.get("control").params = [["柜体规格",`${spec.power} kW`],["监测","压差监测、恒压控制"]];
   for (const button of $("#model-options").children) {
     button.setAttribute("aria-pressed",String(Number(button.dataset.power) === spec.power));
