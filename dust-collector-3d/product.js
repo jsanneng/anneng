@@ -1081,7 +1081,7 @@ const share = $("#share");
 const isLocal = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 share.hidden = location.protocol !== "https:" || isLocal;
 share.onclick = async () => {
-  const url = new URL("./",location.href).href;
+  const url = $('link[rel="canonical"]').href;
   try {
     if (navigator.share) await navigator.share({title:document.title,url});
     else {
