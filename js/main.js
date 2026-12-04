@@ -313,7 +313,7 @@
 
     const photo = element("figure", "detail-photo");
     const image = element("img");
-    image.src = (english ? "../" : "") + "images/" + (product.photo ?? product.img);
+    image.src = (english ? "../" : "") + "images/" + (product.detailPhoto ?? product.photo ?? product.img);
     image.alt = name;
     photo.append(image);
 
