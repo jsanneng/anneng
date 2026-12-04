@@ -13,9 +13,9 @@
   <link rel="alternate" hreflang="en" href="https://jsanneng.github.io/anneng/en/">
   <link rel="alternate" hreflang="x-default" href="https://jsanneng.github.io/anneng/">
   <link rel="icon" href="images/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=gallery">
 
-  <script defer src="js/main.js"></script>
+  <script defer src="js/main.js?v=gallery"></script>
 </head>
 <body class="page-index">
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -70,7 +70,8 @@
         <div><h2>核心设备</h2><p>面向干式粉尘、金属打磨和有机废气等生产工况。</p></div>
         <a class="button outline" href="products.html">查看全部设备</a>
       </div>
-        <div class="product-grid"><article class="product-card featured-card" data-product-card>
+        <div class="scroll-gallery" data-scroll-gallery>
+          <div class="product-grid gallery-track" data-gallery-track role="group" aria-label="核心设备"><article class="product-card featured-card" data-product-card>
         <a href="product.html?id=baghouse">
           <div class="product-image photo"><img src="images/site-baghouse-auto.webp" alt="" width="534" height="393" loading="lazy" decoding="async"></div>
           <div class="product-copy">
@@ -101,13 +102,18 @@
           </div>
         </a>
       </article></div>
+          <p class="gallery-hint" id="equipment-swipe">左右滑动查看更多</p>
+        </div>
       </div>
     </section>
     <section class="section soft">
       <div class="container split">
-        <div class="project-mosaic">
-          <img src="images/site-case-indoor.webp" alt="车间内除尘设备实拍" width="244" height="336" loading="lazy" decoding="async">
-          <img src="images/site-case-outdoor.webp" alt="室外除尘设备及管道实拍" width="244" height="336" loading="lazy" decoding="async">
+        <div class="scroll-gallery project-showcase" data-scroll-gallery>
+          <div class="project-mosaic gallery-track" data-gallery-track role="group" aria-label="项目实拍">
+          <a class="case-photo" href="images/site-case-indoor.webp" aria-label="查看照片：车间内除尘设备实拍" data-case-photo><img src="images/site-case-indoor.webp" alt="车间内除尘设备实拍" width="244" height="336" loading="lazy" decoding="async"></a>
+          <a class="case-photo" href="images/site-case-outdoor.webp" aria-label="查看照片：室外除尘设备及管道实拍" data-case-photo><img src="images/site-case-outdoor.webp" alt="室外除尘设备及管道实拍" width="244" height="336" loading="lazy" decoding="async"></a>
+        </div>
+          <p class="gallery-hint" id="project-swipe">左右滑动，点图放大</p>
         </div>
         <div class="editorial">
           <p class="eyebrow">工程案例</p>

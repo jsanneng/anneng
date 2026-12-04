@@ -106,6 +106,187 @@
     return node;
   }
 
+  function setUpSwipeGalleries() {
+    const mobile = window.matchMedia("(max-width: 720px)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    for (const gallery of document.querySelectorAll("[data-scroll-gallery]")) {
+      const track = gallery.querySelector("[data-gallery-track]");
+      const slides = [...track.children];
+      const tools = element("div", "gallery-controls");
+      const dots = element("div", "gallery-dots");
+      const position = element("span", "gallery-position");
+      const hint = gallery.querySelector(".gallery-hint");
+      let current = -1;
+      let frame = 0;
+
+      function slideOffset(slide) {
+        return Math.min(slide.offsetLeft - slides[0].offsetLeft, track.scrollWidth - track.clientWidth);
+      }
+
+      function update() {
+        frame = 0;
+        if (!mobile.matches) return;
+        const offsets = slides.map(slideOffset);
+        const closest = offsets.reduce((best, offset, index) =>
+          Math.abs(track.scrollLeft - offset) < Math.abs(track.scrollLeft - offsets[best]) ? index : best, 0);
+        if (closest === current) return;
+
+        buttons[current]?.removeAttribute("aria-current");
+        current = closest;
+        buttons[current].setAttribute("aria-current", "true");
+        position.textContent = (current + 1) + " / " + slides.length;
+      }
+
+      const buttons = slides.map((slide, index) => {
+        const button = element("button", "gallery-dot");
+        button.type = "button";
+        button.setAttribute("aria-label", localize(
+          "第 " + (index + 1) + " 项，共 " + slides.length + " 项",
+          "Item " + (index + 1) + " of " + slides.length
+        ));
+        button.addEventListener("click", () => {
+          track.scrollTo({ left: slideOffset(slide), behavior: reducedMotion.matches ? "auto" : "smooth" });
+        });
+        return button;
+      });
+
+      function syncLayout() {
+        if (mobile.matches) {
+          track.tabIndex = 0;
+          track.setAttribute("aria-describedby", hint.id);
+          update();
+        } else {
+          track.removeAttribute("tabindex");
+          track.removeAttribute("aria-describedby");
+        }
+      }
+
+      function scheduleUpdate() {
+        if (!frame) frame = requestAnimationFrame(update);
+      }
+
+      dots.append(...buttons);
+      tools.append(dots, position);
+      gallery.append(tools);
+      track.addEventListener("scroll", scheduleUpdate, { passive: true });
+      window.addEventListener("resize", scheduleUpdate, { passive: true });
+      mobile.addEventListener("change", syncLayout);
+      syncLayout();
+    }
+  }
+
+  function setUpProjectViewer() {
+    const links = [...document.querySelectorAll("[data-case-photo]")];
+    if (!links.length || typeof HTMLDialogElement === "undefined" ||
+        typeof HTMLDialogElement.prototype.showModal !== "function") return;
+
+    const dialog = element("dialog", "photo-dialog");
+    const title = element("h2", "sr-only", localize("项目照片", "Project photos"));
+    const close = element("button", "photo-close", localize("关闭", "Close"));
+    const figure = element("figure", "photo-figure");
+    const image = element("img", "photo-full");
+    const caption = element("figcaption", "photo-caption");
+    const controls = element("div", "photo-controls");
+    const previous = element("button", "button outline-light", localize("上一张", "Previous"));
+    const next = element("button", "button outline-light", localize("下一张", "Next"));
+    const position = element("span", "photo-position");
+    let current = -1;
+    let opener;
+    let touchStart;
+
+    title.id = "project-viewer-title";
+    dialog.setAttribute("aria-labelledby", title.id);
+    close.type = previous.type = next.type = "button";
+    close.setAttribute("autofocus", "");
+    caption.setAttribute("aria-live", "polite");
+    image.alt = "";
+    image.draggable = false;
+
+    function showPhoto(index) {
+      if (index < 0 || index >= links.length || index === current) return;
+      current = index;
+      image.src = links[current].href;
+      caption.textContent = links[current].querySelector("img").alt;
+      position.textContent = (current + 1) + " / " + links.length;
+      previous.setAttribute("aria-disabled", String(current === 0));
+      next.setAttribute("aria-disabled", String(current === links.length - 1));
+    }
+
+    function bindPhotoButton(button, activate) {
+      let press;
+      let handledTap = false;
+      button.addEventListener("pointerdown", (event) => {
+        handledTap = false;
+        press = event.pointerType === "touch" && event.isPrimary ? event : undefined;
+      });
+      button.addEventListener("pointerup", (event) => {
+        if (press?.pointerId !== event.pointerId) return;
+        const distance = Math.hypot(press.clientX - event.clientX, press.clientY - event.clientY);
+        press = undefined;
+        if (distance < 12) {
+          handledTap = true;
+          activate();
+        }
+      });
+      button.addEventListener("pointercancel", () => { press = undefined; });
+      button.addEventListener("click", (event) => {
+        if (!handledTap || event.detail === 0) activate();
+        handledTap = false;
+      });
+    }
+
+    for (const [index, photo] of links.entries()) {
+      photo.setAttribute("aria-haspopup", "dialog");
+      photo.addEventListener("click", (event) => {
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        opener = photo;
+        showPhoto(index);
+        dialog.showModal();
+        document.documentElement.classList.add("photo-dialog-open");
+      });
+    }
+
+    bindPhotoButton(close, () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      document.documentElement.classList.remove("photo-dialog-open");
+      opener?.focus({ preventScroll: true });
+      touchStart = undefined;
+    });
+    bindPhotoButton(previous, () => showPhoto(current - 1));
+    bindPhotoButton(next, () => showPhoto(current + 1));
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        showPhoto(current + (event.key === "ArrowLeft" ? -1 : 1));
+      }
+    });
+    image.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch" && event.isPrimary) {
+        touchStart = { x: event.clientX, y: event.clientY };
+      }
+    });
+    image.addEventListener("pointercancel", () => { touchStart = undefined; });
+    image.addEventListener("pointerup", (event) => {
+      if (!touchStart || event.pointerType !== "touch" || !event.isPrimary) return;
+      const horizontal = event.clientX - touchStart.x;
+      const vertical = event.clientY - touchStart.y;
+      touchStart = undefined;
+      if (Math.abs(horizontal) > 45 && Math.abs(horizontal) > 1.5 * Math.abs(vertical)) {
+        showPhoto(current + (horizontal < 0 ? 1 : -1));
+      }
+    });
+
+    controls.append(previous, position, next);
+    figure.append(image, caption);
+    dialog.append(title, close, figure, controls);
+    document.body.append(dialog);
+  }
+
   function showProduct() {
     const view = document.querySelector("[data-product-detail]");
     if (!view) return;
@@ -243,5 +424,7 @@
   setUpCatalog();
   showProduct();
   setUpInquiry();
+  setUpSwipeGalleries();
+  setUpProjectViewer();
   document.querySelector("[data-year]").textContent = new Date().getFullYear();
 })();
