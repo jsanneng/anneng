@@ -420,6 +420,28 @@
     form.hidden = false;
   }
 
+  function setUpScrollEntrance() {
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const sections = document.querySelectorAll([
+      ".section-heading", ".catalog-group .product-card", ".scroll-gallery", ".editorial",
+      ".detail-body", ".workshop-photo", ".about-photos", ".cert-grid", ".contact-info", ".consult-layout"
+    ].join(", "));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRect.height === 0) continue;
+        entry.target.classList.add("scroll-entered");
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px -8% 0px" });
+
+    for (const section of sections) {
+      const bounds = section.getBoundingClientRect();
+      const initiallyVisible = bounds.height > 0 && bounds.top < window.innerHeight && bounds.bottom > 0;
+      if (!initiallyVisible) observer.observe(section);
+    }
+  }
+
   setUpNavigation();
   setUpCatalog();
   showProduct();
@@ -427,4 +449,5 @@
   setUpSwipeGalleries();
   setUpProjectViewer();
   document.querySelector("[data-year]").textContent = new Date().getFullYear();
+  setUpScrollEntrance();
 })();

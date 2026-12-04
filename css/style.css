@@ -439,6 +439,15 @@ figcaption { color: var(--muted); margin-top: 8px; font-size: .92rem; }
   .gallery-position { min-width: 2.6em; color: var(--muted); text-align: right; font-size: .875rem; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-entered { animation: scroll-entrance .42s var(--ease); }
+
+  @keyframes scroll-entrance {
+    from { opacity: .55; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .button:active, .product-card:hover { transform: none; }
