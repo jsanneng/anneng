@@ -51,6 +51,7 @@ const PRODUCTS = [
   {
     id: "electrostatic",
     img: "product-electrostatic.png",
+    photo: "product-electrostatic-preview.webp",
     tag: "除尘设备", tagEn: "Dust Collection",
     name: "静电除尘器",
     nameEn: "Electrostatic Precipitator",
@@ -62,6 +63,7 @@ const PRODUCTS = [
   {
     id: "spray-tower",
     img: "product-spray-tower.png",
+    photo: "product-spray-tower-preview.webp",
     tag: "除尘设备", tagEn: "Dust Collection",
     name: "喷淋塔（粉尘处理专用）",
     nameEn: "Spray Tower (for Dust Treatment)",
@@ -109,6 +111,7 @@ const PRODUCTS = [
   {
     id: "ac-structure",
     img: "product-ac-structure.png",
+    photo: "product-ac-structure-preview.webp",
     tag: "VOCs 净化", tagEn: "VOCs Purification",
     name: "活性炭废气处理设备",
     nameEn: "Activated Carbon Exhaust Gas Treatment Equipment",
@@ -156,6 +159,7 @@ const PRODUCTS = [
   {
     id: "dock-leveler",
     img: "product-dock-leveler.png",
+    photo: "product-dock-leveler-preview.webp",
     tag: "装卸设备", tagEn: "Loading",
     name: "移动 / 固定式液压登车桥",
     nameEn: "Mobile / Fixed Hydraulic Dock Leveler",
@@ -167,6 +171,7 @@ const PRODUCTS = [
   {
     id: "fan",
     img: "product-fan.png",
+    photo: "product-fan-preview.webp",
     tag: "配套设备", tagEn: "Accessory",
     name: "风机",
     nameEn: "Fan",
@@ -190,6 +195,7 @@ const PRODUCTS = [
   {
     id: "pulse-controller",
     img: "product-pulse-controller.png",
+    photo: "product-pulse-controller-preview.webp",
     tag: "控制系统", tagEn: "Control System",
     name: "除尘系统控制柜（脉冲控制仪）",
     nameEn: "Dust Removal System Control Cabinet (Pulse Controller)",
@@ -237,6 +243,7 @@ const PRODUCTS = [
   {
     id: "airlock",
     img: "product-airlock.png",
+    photo: "product-airlock-preview.webp",
     tag: "输送设备", tagEn: "Conveying",
     name: "锁气卸料机",
     nameEn: "Airlock Feeder",
